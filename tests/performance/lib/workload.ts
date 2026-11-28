@@ -10,14 +10,19 @@ export interface SetupData {
 
 const pick = <T>(values: readonly T[]): T => values[Math.floor(Math.random() * values.length)] as T;
 
-/** A project of its own for this run, seeded with `count` memories (runs once, before the VUs). */
-export function seed(count = 50): SetupData {
+const SEED_COUNT = 50;
+
+/**
+ * A project of its own for this run, seeded once before the VUs start.
+ * No parameters: k6 calls `setup(null)`, which would override a default value.
+ */
+export function seed(): SetupData {
   if (!API_KEY) {
     throw new Error('Set the key: k6 run -e MINDBRIDGE_API_KEY=mb_... <scenario>');
   }
   const project = `github.com/k6/run-${Date.now()}`;
   const ids: string[] = [];
-  for (let index = 0; index < count; index++) {
+  for (let index = 0; index < SEED_COUNT; index++) {
     const memory = createMemory(
       {
         project,
@@ -29,6 +34,10 @@ export function seed(count = 50): SetupData {
       'setup',
     );
     if (memory) ids.push(memory.id);
+  }
+  // Without the seed, every read would hit an empty project: abort with the reason instead.
+  if (ids.length !== SEED_COUNT) {
+    throw new Error(`Seeding failed: created ${ids.length} of ${SEED_COUNT} memories.`);
   }
   return { project, ids };
 }

@@ -38,10 +38,14 @@ export function summarize(scenario: string) {
       ),
     );
 
+    const requests = metric('http_reqs') ?? {};
+    const vus = metric('vus_max')?.max ?? 0;
+    const seconds = (data.state.testRunDurationMs / 1000).toFixed(0);
+
     const markdown = [
       `## k6 ${scenario}`,
       '',
-      `${metric('http_reqs')?.count ?? 0} requests (${(metric('http_reqs')?.rate ?? 0).toFixed(1)}/s) from up to ${metric('vus_max')?.max ?? 0} virtual users in ${(data.state.testRunDurationMs / 1000).toFixed(0)} s · failed ${percent(metric('http_req_failed')?.rate)} · checks ${percent(metric('checks')?.rate)}`,
+      `${requests.count ?? 0} requests (${(requests.rate ?? 0).toFixed(1)}/s) from up to ${vus} virtual user${vus === 1 ? '' : 's'} in ${seconds} s · failed ${percent(metric('http_req_failed')?.rate)} · checks ${percent(metric('checks')?.rate)}`,
       '',
       '| Latency | median | p95 | p99 | max |',
       '| --- | ---: | ---: | ---: | ---: |',
