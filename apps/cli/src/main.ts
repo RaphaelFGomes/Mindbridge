@@ -9,7 +9,8 @@ import { ConfigError, detectProject, HANDOFF, loadConfig } from '@mindbridge/con
 import { Command, CommanderError, Option } from 'commander';
 import pkg from '../package.json' with { type: 'json' };
 import { formatHandoff, formatIndex, formatMemory, scopeOf, toJson } from './format.js';
-import { gitSnapshot } from './git.js';
+import { applyPlan, planExport, renderBlock, TARGETS, type Target } from './export.js';
+import { gitSnapshot, repositoryRoot } from './git.js';
 import { CliError, EXIT, type Io } from './io.js';
 import { findMemory, listVisible } from './memories.js';
 
@@ -241,6 +242,69 @@ function buildProgram(io: Io): Command {
       };
       print(options.json, card, formatHandoff(card));
     });
+
+  program
+    .command('export')
+    .description(
+      "write this project's memories into AGENTS.md and the instruction files of the tools the repository uses",
+    )
+    .addOption(
+      new Option(
+        '--target <targets...>',
+        'files to write (default: AGENTS.md, plus CLAUDE.md, Copilot and Cursor files when the repository has them)',
+      ).choices(TARGETS),
+    )
+    .option(
+      '--include-global',
+      'export global memories too (often personal: review before committing)',
+    )
+    .option('--check', 'write nothing; fail if a file is out of date (for CI)')
+    .option('--json', 'print JSON')
+    .action(
+      async (
+        options: JsonOption & { target?: Target[]; includeGlobal?: boolean; check?: boolean },
+      ) => {
+        const { api, project } = await connect();
+        if (project === null) {
+          throw new CliError(`${NO_PROJECT}: export writes a project's memories.`, EXIT.usage);
+        }
+        const memories = (await listVisible(api, project)).filter(
+          (memory) =>
+            // The handoff is session state, not something to commit.
+            !(memory.project === project && memory.name === HANDOFF.name) &&
+            (options.includeGlobal === true || memory.project !== null),
+        );
+        const root = (await repositoryRoot(io.cwd)) ?? io.cwd;
+        const plan = await planExport(root, renderBlock(project, memories), options.target);
+        const stale = plan.filter((file) => file.status === 'created' || file.status === 'updated');
+
+        if (!options.check) await applyPlan(root, plan);
+        const files = plan.map(({ target, path, status }) => ({ target, path, status }));
+        const label = (status: string) =>
+          !options.check ? status : status === 'unchanged' ? 'up to date' : 'out of date';
+        print(
+          options.json,
+          files,
+          plan
+            .map((file) =>
+              file.status === 'skipped'
+                ? `skipped ${file.path} (${file.reason})\n`
+                : `${label(file.status)} ${file.path}\n`,
+            )
+            .join(''),
+        );
+        if (options.includeGlobal && memories.some((memory) => memory.project === null)) {
+          io.stderr(
+            'Global memories included: they are often personal, so review the files before committing them.\n',
+          );
+        }
+        if (options.check && stale.length > 0) {
+          throw new CliError(
+            `Out of date: ${stale.map((file) => file.path).join(', ')}. Run \`mindbridge export\` and commit the result.`,
+          );
+        }
+      },
+    );
 
   return program;
 }

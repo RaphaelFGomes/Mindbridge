@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -158,5 +158,32 @@ test.describe('CLI', () => {
       type: 'project',
       description: 'Session handoff: Release it',
     });
+  });
+
+  test('export writes the memories into the repository, and --check sees later changes', async ({
+    cli,
+    memories,
+    memory,
+  }) => {
+    const created = await memories.createOk(memory({ description: 'Use pnpm 12 or newer' }));
+    const repo = mkdtempSync(join(tmpdir(), 'mindbridge-cli-export-'));
+    try {
+      execFileSync('git', ['init', '--quiet'], { cwd: repo });
+      writeFileSync(join(repo, 'AGENTS.md'), '# Widgets\n\nHand-written notes.\n');
+
+      const exported = await cli(['export'], { cwd: repo });
+      expect(exported.status, exported.stderr).toBe(0);
+      expect(exported.stdout).toBe('updated AGENTS.md\n');
+      const agentsMd = readFileSync(join(repo, 'AGENTS.md'), 'utf8');
+      expect(agentsMd).toMatch(/^# Widgets\n\nHand-written notes\.\n\n<!-- mindbridge:start -->/);
+      expect(agentsMd).toContain(`#### ${created.name}\n\nUse pnpm 12 or newer`);
+
+      expect((await cli(['export', '--check'], { cwd: repo })).status).toBe(0);
+      await memories.update(created.id, { description: 'Use pnpm 13 or newer' });
+      const stale = await cli(['export', '--check'], { cwd: repo });
+      expect(stale).toMatchObject({ status: 1, stdout: 'out of date AGENTS.md\n' });
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });

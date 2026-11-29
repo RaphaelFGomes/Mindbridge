@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { gitSnapshot } from './git.js';
+import { gitSnapshot, repositoryRoot } from './git.js';
 
 const dirs: string[] = [];
 
@@ -72,5 +72,20 @@ describe('gitSnapshot', () => {
     git('commit', '--quiet', '--allow-empty', '-m', 'only');
     git('switch', '--quiet', '--detach');
     expect((await gitSnapshot(dir))?.branch).toBe('');
+  });
+});
+
+describe('repositoryRoot', () => {
+  it('is the top of the repository, from any folder in it', async () => {
+    const { dir } = repo();
+    mkdirSync(join(dir, 'deep', 'er'), { recursive: true });
+    // macOS tmpdir is a symlink: git answers with the real path.
+    expect(await repositoryRoot(join(dir, 'deep', 'er'))).toBe(realpathSync(dir));
+  });
+
+  it('is null outside a repository', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mindbridge-not-git-'));
+    dirs.push(dir);
+    expect(await repositoryRoot(dir)).toBeNull();
   });
 });

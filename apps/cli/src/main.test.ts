@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Memory } from '@mindbridge/api-client';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { API_URL, fakeApi, KEY, memory } from '../test/fake-api.js';
 import pkg from '../package.json' with { type: 'json' };
 import { main } from './main.js';
@@ -84,7 +84,7 @@ describe('command line', () => {
   });
 
   // The help is the CLI's interface: any change to it should show up in review.
-  it.each(['index', 'get', 'save', 'update', 'delete', 'handoff'])(
+  it.each(['index', 'get', 'save', 'update', 'delete', 'handoff', 'export'])(
     'documents %s',
     async (command) => {
       const result = await run([command, '--help']);
@@ -511,5 +511,123 @@ describe('handoff', () => {
         'mindbridge: No project detected (no git "origin" remote here, MINDBRIDGE_PROJECT is unset and --project was not given): handoffs belong to a project.\n',
     });
     expect(result.api.requests).toEqual([]);
+  });
+});
+
+describe('export', () => {
+  const handoff = memory({ name: 'handoff', project: PROJECT, type: 'project' });
+  const memories = [...all, handoff];
+  let root: string;
+  let sub: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'mindbridge-cli-export-'));
+    execFileSync('git', ['init', '--quiet'], { cwd: root });
+    sub = join(root, 'packages', 'app');
+    mkdirSync(sub, { recursive: true });
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const agentsMd = () => readFileSync(join(root, 'AGENTS.md'), 'utf8');
+
+  it("writes the project's memories to AGENTS.md at the repository root", async () => {
+    const result = await run(['export'], { cwd: sub, memories });
+    expect(result).toMatchObject({ code: 0, stdout: 'created AGENTS.md\n', stderr: '' });
+    expect(agentsMd()).toContain('#### prefers-pnpm\n\nUse pnpm');
+    expect(agentsMd()).toContain('#### deploy-freeze');
+    // Not the global memories, not the handoff, not another project's memories.
+    expect(agentsMd()).not.toMatch(/concise|#### handoff|other-repo/);
+    expect(existsSync(join(sub, 'AGENTS.md'))).toBe(false);
+  });
+
+  it('exports global memories only when asked, with a warning', async () => {
+    // A global memory may be named "handoff": only the project's handoff is left out.
+    const globalHandoff = memory({ name: 'handoff', type: 'reference' });
+    const result = await run(['export', '--include-global'], {
+      cwd: root,
+      memories: [...memories, globalHandoff],
+    });
+    expect(result.code).toBe(0);
+    expect(agentsMd()).toContain('#### concise (global)');
+    expect(agentsMd()).toContain('#### handoff (global)');
+    expect(result.stderr).toBe(
+      'Global memories included: they are often personal, so review the files before committing them.\n',
+    );
+
+    const noGlobals = await run(['export', '--include-global'], {
+      cwd: root,
+      memories: [pnpm],
+    });
+    expect(noGlobals.stderr).toBe('');
+  });
+
+  it('checks without writing, and fails when a file is out of date', async () => {
+    const stale = await run(['export', '--check'], { cwd: root, memories });
+    expect(stale).toMatchObject({
+      code: 1,
+      stdout: 'out of date AGENTS.md\n',
+      stderr:
+        'mindbridge: Out of date: AGENTS.md. Run `mindbridge export` and commit the result.\n',
+    });
+    expect(existsSync(join(root, 'AGENTS.md'))).toBe(false);
+
+    await run(['export'], { cwd: root, memories });
+    const fresh = await run(['export', '--check'], { cwd: root, memories });
+    expect(fresh).toMatchObject({ code: 0, stdout: 'up to date AGENTS.md\n', stderr: '' });
+
+    const again = await run(['export'], { cwd: root, memories });
+    expect(again.stdout).toBe('unchanged AGENTS.md\n');
+
+    // A memory changed since the last export: the file exists but is stale.
+    const changed = await run(['export', '--check'], { cwd: root, memories: [pnpm] });
+    expect(changed).toMatchObject({ code: 1, stdout: 'out of date AGENTS.md\n' });
+
+    // Every stale file is named.
+    writeFileSync(join(root, 'CLAUDE.md'), '# Claude\n');
+    const both = await run(['export', '--check'], { cwd: root, memories: [pnpm] });
+    expect(both.stderr).toBe(
+      'mindbridge: Out of date: AGENTS.md, CLAUDE.md. Run `mindbridge export` and commit the result.\n',
+    );
+  });
+
+  it('writes the targets asked for and reports skipped ones, also as JSON', async () => {
+    writeFileSync(join(root, 'CLAUDE.md'), '@AGENTS.md\n');
+    const result = await run(['export', '--target', 'claude', 'cursor', '--json'], {
+      cwd: root,
+      memories,
+    });
+    expect(JSON.parse(result.stdout)).toEqual([
+      { target: 'claude', path: 'CLAUDE.md', status: 'skipped' },
+      { target: 'cursor', path: '.cursor/rules/mindbridge.mdc', status: 'created' },
+    ]);
+
+    const text = await run(['export', '--target', 'claude', 'copilot'], { cwd: root, memories });
+    expect(text.stdout).toBe(
+      'skipped CLAUDE.md (it imports AGENTS.md)\ncreated .github/copilot-instructions.md\n',
+    );
+  });
+
+  it('writes into the current folder outside a repository', async () => {
+    const result = await run(['export'], { cwd: notARepo, memories: [pnpm] });
+    expect(result.code).toBe(0);
+    expect(readFileSync(join(notARepo, 'AGENTS.md'), 'utf8')).toContain('#### prefers-pnpm');
+    rmSync(join(notARepo, 'AGENTS.md'));
+  });
+
+  it('rejects unknown targets and needs a project', async () => {
+    const unknown = await run(['export', '--target', 'vim'], { cwd: root });
+    expect(unknown.code).toBe(2);
+    expect(unknown.stderr).toContain('Allowed choices are agents, claude, copilot, cursor.');
+
+    const outside = await run(['export'], { cwd: root, env: noProject });
+    expect(outside).toMatchObject({
+      code: 2,
+      stderr:
+        'mindbridge: No project detected (no git "origin" remote here, MINDBRIDGE_PROJECT is unset and --project was not given): export writes a project\'s memories.\n',
+    });
+    expect(existsSync(join(root, 'AGENTS.md'))).toBe(false);
   });
 });

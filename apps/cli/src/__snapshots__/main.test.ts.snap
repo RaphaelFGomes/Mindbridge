@@ -20,6 +20,29 @@ Global Options:
 "
 `;
 
+exports[`command line > documents export 1`] = `
+"Usage: mindbridge export [options]
+
+write this project's memories into AGENTS.md and the instruction files of the
+tools the repository uses
+
+Options:
+  --target <targets...>  files to write (default: AGENTS.md, plus CLAUDE.md,
+                         Copilot and Cursor files when the repository has them)
+                         (choices: "agents", "claude", "copilot", "cursor")
+  --include-global       export global memories too (often personal: review
+                         before committing)
+  --check                write nothing; fail if a file is out of date (for CI)
+  --json                 print JSON
+  -h, --help             display help for command
+
+Global Options:
+  -V, --version          output the version number
+  -p, --project <key>    project key (default: MINDBRIDGE_PROJECT or the git
+                         remote)
+"
+`;
+
 exports[`command line > documents get 1`] = `
 "Usage: mindbridge get [options] <memory>
 
@@ -145,6 +168,9 @@ Commands:
   delete [options] <memory>  delete a memory (asks first, unless --yes)
   handoff [options]          print a card to paste into another assistant: the
                              last session, the repository and the memories
+  export [options]           write this project's memories into AGENTS.md and
+                             the instruction files of the tools the repository
+                             uses
   help [command]             display help for command
 
 Environment:

@@ -38,3 +38,12 @@ export async function gitSnapshot(cwd: string): Promise<GitSnapshot | null> {
   ]);
   return { branch: branch.trim(), changes: lines(changes), commits: lines(commits) };
 }
+
+/** The top directory of the repository at `cwd`, or null outside one. */
+export async function repositoryRoot(cwd: string): Promise<string | null> {
+  try {
+    return (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  } catch {
+    return null;
+  }
+}
