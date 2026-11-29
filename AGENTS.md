@@ -99,7 +99,8 @@ apps/mcp/                 MCP server (stdio), a client of the REST API
 apps/cli/                 CLI (`mindbridge`), a client of the REST API; bundled by tsdown
   src/main.ts             commands; `main(argv, io)` returns the exit code (testable in-process)
   src/index.ts            process glue: argv, stdio, TTY confirmation
-  src/git.ts              branch, changes and recent commits for the handoff card
+  src/git.ts              branch, changes and recent commits for the handoff card; repository root
+  src/export.ts           the exported block, marker merging, which files to write
   test/fake-api.ts        the memories API in memory, for unit tests
 apps/web/                 Next.js 16 web UI (App Router, server-side API calls)
   src/proxy.ts            redirects to /login without a session cookie
@@ -203,6 +204,21 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   live git snapshot and every other visible memory in full. Git output
   formats are explicit (`status --porcelain`, `log --format`), so the user's
   git config can't change the card.
+- **Export:** pure functions (`renderBlock`, `mergeBlock`) plus a read-only
+  `planExport` that fails before anything is written when any file's markers
+  are broken; `applyPlan` writes. Files go to the repository root
+  (`git rev-parse --show-toplevel`), falling back to the current folder.
+  Default targets: AGENTS.md, plus each tool's file only when the repository
+  already has it. Memory order is the API's (by name), so the output is
+  stable and `--check` is meaningful.
+- **Publishing the CLI:** `@mindbridge/cli` is the only published package
+  (everything else stays `private`). CI packs it and installs the tarball on
+  Node 22.12.0 / 24 / 26 (`.github/scripts/smoke-cli-tarball.sh`: exact file
+  list, `--version`, a clean failure without an API). Releases: bump
+  `apps/cli/package.json`, commit, push a `cli-vX.Y.Z` tag;
+  `release-cli.yml` checks the tag matches, re-tests, packs and runs
+  `npm stage publish --provenance`. The owner approves the staged version with
+  2FA; nothing goes public otherwise. Never add bots that tag or publish.
 - **Workspace packages** export a `@mindbridge/source` condition pointing at
   `src/index.ts`: typecheck, lint (tsconfig `customConditions`) and Vitest
   (`ssr.resolve.conditions`) use the source, while `tsconfig.build.json`
@@ -378,10 +394,29 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
 - 2026-11-29: v1.0 increment 5b — handoff: MCP `save_handoff` (MCP server
   0.3.0) and `mindbridge handoff`; an end-to-end test saves through MCP and
   prints through the CLI.
+- 2026-11-29: v1.0 increment 5c — `mindbridge export` (`--target`,
+  `--include-global`, `--check`, `--json`), with an end-to-end test that
+  exports from the real API and catches a later change with `--check`.
+- **5d decisions:** package `@mindbridge/cli` (npm org `mindbridge`); a tag
+  pushed by the owner stages the release, the owner approves it with 2FA.
+- 2026-11-29: v1.0 increment 5d — the CLI is publishable: package metadata,
+  its own README and LICENSE, a tarball smoke test on three Node versions in
+  CI, and `release-cli.yml` (staged publishing).
+- **First release (owner, once):** 2FA on the npm account; create the free
+  npm org `mindbridge`; a granular token (read/write, org `mindbridge`, 7-day
+  expiry) as the repository secret `NPM_BOOTSTRAP_TOKEN`; push `cli-v0.1.0`;
+  approve on npmjs.com (creating the package also publishes a public
+  `0.0.0-stage` placeholder). Then, in the package settings: trusted
+  publisher = GitHub Actions, `RaphaelFGomes/Mindbridge`, `release-cli.yml`,
+  stage-only; delete the secret, revoke the token, and set publishing access
+  to "Require two-factor authentication and disallow tokens". A new trusted
+  publisher expires unless used within 2 days: add it just before the next
+  release.
 - **Next steps:**
-  1. Push; run `pnpm test:mutation` and `pnpm test:api`.
-  2. From the next `k6-stress` artifact: calibrate `stressThresholds`.
-  3. v1.0 increment 5c: `mindbridge export`.
+  1. Run `pnpm test:mutation` and `pnpm test:api`; commit; push.
+  2. The first release (above).
+  3. From the next `k6-stress` artifact: calibrate `stressThresholds`.
+  4. Then deploy: remote MCP with OAuth, for the owner only.
 
 ## Working rules
 

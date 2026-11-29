@@ -199,10 +199,30 @@ repository's branch, uncommitted changes and recent commits, plus every memory
 in full, ready to paste into ChatGPT, Claude.ai or any chat that can't reach
 Mindbridge itself.
 
+**Instruction files.** `mindbridge export` writes the project's memories into
+`AGENTS.md` at the repository root, plus `CLAUDE.md`,
+`.github/copilot-instructions.md` and `.cursor/rules/mindbridge.mdc` when the
+repository already uses those tools (`--target` to choose). The block sits
+between `<!-- mindbridge:start -->` and `<!-- mindbridge:end -->`: what you
+wrote around it is kept, and the next export rewrites only the block. A
+`CLAUDE.md` that imports `@AGENTS.md` is skipped (Claude would read it twice).
+Global memories stay out unless `--include-global`, since these files are
+usually committed. `mindbridge export --check` writes nothing and fails when a
+file is out of date.
+
+Outside this repository, install it from npm (Node 22.12+):
+`npm install --global @mindbridge/cli`, then run `mindbridge` with the same
+environment. See [its README](apps/cli/README.md).
+
 Every command takes `--json` (the API's JSON, for scripts) and `--project <key>`;
 `--global` targets global memories. Data goes to stdout, messages to stderr.
 Exit codes: `0` success, `1` failure (API error, no such memory, cancelled),
-`2` usage or configuration error. Publishing to npm is part of v1.0.
+`2` usage or configuration error.
+
+Releases: the owner pushes a `cli-vX.Y.Z` tag; [Release CLI](.github/workflows/release-cli.yml)
+re-runs the checks, installs the packed tarball and stages it on npm with
+provenance. It goes public only after the owner approves it with 2FA. CI also
+installs the tarball on Node 22.12, 24 and 26 on every push.
 
 ## API
 
