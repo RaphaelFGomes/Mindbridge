@@ -28,9 +28,7 @@ export class ConfigError extends Error {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
   if (!result.success) {
-    throw new ConfigError(
-      `Invalid Mindbridge MCP configuration:\n${z.prettifyError(result.error)}`,
-    );
+    throw new ConfigError(`Invalid Mindbridge configuration:\n${z.prettifyError(result.error)}`);
   }
   return result.data;
 }

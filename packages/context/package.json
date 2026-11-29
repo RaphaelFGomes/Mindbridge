@@ -1,0 +1,35 @@
+{
+  "name": "@mindbridge/context",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Conventions every Mindbridge client shares: configuration (environment), the project key (git remote) and the handoff memory. Used by the MCP server and the CLI, so both file a repository's memories the same way.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@mindbridge/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "vitest": "5.1.1"
+  }
+}

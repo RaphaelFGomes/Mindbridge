@@ -2,9 +2,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { MindbridgeApiError, type ApiClient, type Memory } from '@mindbridge/api-client';
-import { renderIndex, renderMemory } from './format.js';
+import { HANDOFF } from '@mindbridge/context';
+import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
 
-export const SERVER_VERSION = '0.2.0';
+export const SERVER_VERSION = '0.3.0';
 
 const MEMORY_TYPES = ['user', 'feedback', 'project', 'reference'] as const;
 
@@ -54,6 +55,7 @@ const INSTRUCTIONS = `Mindbridge is the user's memory shared across AI assistant
 - At the start of a session, call memory_index, then get_memory for the entries that matter to the task.
 - Save durable knowledge with save_memory: who the user is, how they want you to work, project decisions and constraints, pointers to resources. One fact per memory.
 - Prefer update_memory over saving a near-duplicate. Delete memories that turn out to be wrong.
+- When the user is about to switch to another assistant, or your context is running low, call save_handoff with where the session stands.
 - Never save secrets (API keys, passwords, tokens) or data the user would not want shared with other assistants.`;
 
 export interface ServerOptions {
@@ -65,6 +67,14 @@ export interface ServerOptions {
 const ok = (text: string, structuredContent?: Record<string, unknown>): CallToolResult => ({
   content: [{ type: 'text', text }],
   ...(structuredContent && { structuredContent }),
+});
+
+const NO_PROJECT =
+  'No project detected (no git "origin" remote here and MINDBRIDGE_PROJECT is unset).';
+
+const refuse = (text: string): CallToolResult => ({
+  isError: true,
+  content: [{ type: 'text', text }],
 });
 
 /** Turns API failures into tool errors the assistant can act on. */
@@ -165,15 +175,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     ({ scope, ...input }) =>
       attempt(async () => {
         if (scope === 'project' && project === null) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: 'text',
-                text: 'No project detected (no git "origin" remote here and MINDBRIDGE_PROJECT is unset). Save with scope "global", or configure MINDBRIDGE_PROJECT.',
-              },
-            ],
-          };
+          return refuse(`${NO_PROJECT} Save with scope "global", or configure MINDBRIDGE_PROJECT.`);
         }
         const memory = await api.create({
           ...input,
@@ -227,6 +229,62 @@ export function createServer({ api, project }: ServerOptions): McpServer {
       attempt(async () => {
         await api.remove(id);
         return ok(`Deleted memory ${id}.`);
+      }),
+  );
+
+  server.registerTool(
+    'save_handoff',
+    {
+      title: 'Save a session handoff',
+      description:
+        "Record where this session stands, so the user can resume it in another assistant (the `mindbridge handoff` CLI prints it, ready to paste). Call it when the user is about to switch tools or your context is running low. Replaces this project's previous handoff.",
+      inputSchema: {
+        goal: z
+          .string()
+          .min(1)
+          .describe('what this session is trying to achieve, in a sentence or two'),
+        state: z.string().min(1).describe('where things stand: what is done, half-done or broken'),
+        decisions: z
+          .array(z.string())
+          .default([])
+          .describe('decisions taken in this session, each with its reason'),
+        nextSteps: z
+          .array(z.string())
+          .min(1)
+          .describe('what the next assistant should do, in order'),
+      },
+      outputSchema: { memory: memorySchema },
+      annotations: {
+        readOnlyHint: false,
+        // It replaces the previous handoff.
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    (input) =>
+      attempt(async () => {
+        if (project === null) {
+          return refuse(
+            `${NO_PROJECT} Handoffs belong to a project: run the server in the repository, or configure MINDBRIDGE_PROJECT.`,
+          );
+        }
+        const fields = {
+          type: HANDOFF.type,
+          description: handoffDescription(input.goal),
+          content: renderHandoff(input),
+        };
+        // One handoff per project: replace it, whatever type it was saved with.
+        const previous = (await api.listAll({ project, includeGlobal: 'false' })).find(
+          (memory) => memory.name === HANDOFF.name,
+        );
+        const memory = previous
+          ? await api.update(previous.id, fields)
+          : await api.create({ project, name: HANDOFF.name, ...fields });
+        return ok(
+          `Handoff saved. The user can print it with \`mindbridge handoff\` and paste it into another assistant.\n\n${renderMemory(memory)}`,
+          { memory },
+        );
       }),
   );
 

@@ -30,7 +30,8 @@
     "db:migrate": "pnpm --filter @mindbridge/api db:migrate",
     "keys:create": "pnpm --silent --filter @mindbridge/api keys create",
     "keys:list": "pnpm --silent --filter @mindbridge/api keys list",
-    "keys:revoke": "pnpm --silent --filter @mindbridge/api keys revoke"
+    "keys:revoke": "pnpm --silent --filter @mindbridge/api keys revoke",
+    "mindbridge": "node apps/cli/dist/index.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

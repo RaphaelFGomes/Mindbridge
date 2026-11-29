@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createApiClient } from '@mindbridge/api-client';
-import { ConfigError, loadConfig } from './config.js';
-import { detectProject } from './git-remote.js';
+import { ConfigError, detectProject, loadConfig } from '@mindbridge/context';
 import { createServer } from './server.js';
 
 // stdout carries the MCP protocol: log to stderr only.

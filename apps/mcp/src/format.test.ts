@@ -1,6 +1,6 @@
 import type { Memory } from '@mindbridge/api-client';
 import { describe, expect, it } from 'vitest';
-import { renderIndex, renderMemory } from './format.js';
+import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
 
 const memory = (overrides: Partial<Memory> = {}): Memory => ({
   id: 'id-1',
@@ -77,5 +77,50 @@ describe('renderIndex', () => {
     expect(text.split('\n\n')[0]).toMatch(/^No project detected/);
     expect(text).not.toContain('## Project');
     expect(text).toContain('## Global (1)');
+  });
+});
+
+describe('renderHandoff', () => {
+  it('renders the sections in order, every entry trimmed and on its own line', () => {
+    expect(
+      renderHandoff({
+        goal: ' Ship the CLI\n',
+        state: '\nHalfway. ',
+        decisions: [' Bundle it ', 'Keep npm deps external\n'],
+        nextSteps: [' Test it ', 'Release it'],
+      }),
+    ).toBe(
+      [
+        '## Goal',
+        'Ship the CLI',
+        '## Current state',
+        'Halfway.',
+        '## Decisions',
+        '- Bundle it\n- Keep npm deps external',
+        '## Next steps',
+        '1. Test it\n2. Release it',
+      ].join('\n\n'),
+    );
+  });
+
+  it('leaves out the decisions when there are none', () => {
+    expect(
+      renderHandoff({ goal: 'Ship', state: 'Halfway.', decisions: [], nextSteps: ['Test it'] }),
+    ).toBe('## Goal\n\nShip\n\n## Current state\n\nHalfway.\n\n## Next steps\n\n1. Test it');
+  });
+});
+
+describe('handoffDescription', () => {
+  it('fits the goal on one line', () => {
+    expect(handoffDescription('Ship\n  the   CLI ')).toBe('Session handoff: Ship the CLI');
+  });
+
+  it('cuts a long goal to the 200 characters the API accepts', () => {
+    const prefix = 'Session handoff: ';
+    const fits = 'g'.repeat(200 - prefix.length);
+    expect(handoffDescription(fits)).toBe(`${prefix}${fits}`);
+    const cut = handoffDescription(`${fits}x`);
+    expect(cut).toHaveLength(200);
+    expect(cut).toBe(`${prefix}${'g'.repeat(fits.length - 1)}…`);
   });
 });

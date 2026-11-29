@@ -1,0 +1,36 @@
+{
+  "name": "@mindbridge/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mindbridge CLI: read and write the memory your AI assistants share, from the terminal.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mindbridge": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "openapi-fetch": "^0.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@mindbridge/api-client": "workspace:*",
+    "@mindbridge/context": "workspace:*",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "tsdown": "^0.23.7",
+    "vitest": "5.1.1"
+  }
+}

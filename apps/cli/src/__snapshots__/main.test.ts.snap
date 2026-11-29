@@ -1,0 +1,157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`command line > documents delete 1`] = `
+"Usage: mindbridge delete [options] <memory>
+
+delete a memory (asks first, unless --yes)
+
+Arguments:
+  memory               name or id
+
+Options:
+  -g, --global         look only among the global memories
+  -y, --yes            do not ask for confirmation
+  -h, --help           display help for command
+
+Global Options:
+  -V, --version        output the version number
+  -p, --project <key>  project key (default: MINDBRIDGE_PROJECT or the git
+                       remote)
+"
+`;
+
+exports[`command line > documents get 1`] = `
+"Usage: mindbridge get [options] <memory>
+
+print one memory in full
+
+Arguments:
+  memory               name or id
+
+Options:
+  -g, --global         look only among the global memories
+  --json               print JSON
+  -h, --help           display help for command
+
+Global Options:
+  -V, --version        output the version number
+  -p, --project <key>  project key (default: MINDBRIDGE_PROJECT or the git
+                       remote)
+"
+`;
+
+exports[`command line > documents handoff 1`] = `
+"Usage: mindbridge handoff [options]
+
+print a card to paste into another assistant: the last session, the repository
+and the memories
+
+Options:
+  --json               print JSON
+  -h, --help           display help for command
+
+Global Options:
+  -V, --version        output the version number
+  -p, --project <key>  project key (default: MINDBRIDGE_PROJECT or the git
+                       remote)
+"
+`;
+
+exports[`command line > documents index 1`] = `
+"Usage: mindbridge index [options]
+
+list the memories of this project and the global ones, one line each
+
+Options:
+  -t, --type <type>    memory type (choices: "user", "feedback", "project",
+                       "reference")
+  --json               print JSON
+  -h, --help           display help for command
+
+Global Options:
+  -V, --version        output the version number
+  -p, --project <key>  project key (default: MINDBRIDGE_PROJECT or the git
+                       remote)
+"
+`;
+
+exports[`command line > documents save 1`] = `
+"Usage: mindbridge save [options] <name>
+
+save one fact, in this project (default) or global
+
+Arguments:
+  name                      kebab-case name, unique in its scope
+
+Options:
+  -t, --type <type>         memory type (choices: "user", "feedback", "project",
+                            "reference")
+  -d, --description <text>  one line, used to decide relevance
+  -c, --content <text>      the fact itself (markdown); "-" reads stdin
+  -g, --global              save it as a global memory
+  --json                    print JSON
+  -h, --help                display help for command
+
+Global Options:
+  -V, --version             output the version number
+  -p, --project <key>       project key (default: MINDBRIDGE_PROJECT or the git
+                            remote)
+"
+`;
+
+exports[`command line > documents update 1`] = `
+"Usage: mindbridge update [options] <memory>
+
+change the type, name, description or content of a memory
+
+Arguments:
+  memory                    name or id
+
+Options:
+  -t, --type <type>         memory type (choices: "user", "feedback", "project",
+                            "reference")
+  -n, --name <name>         new name
+  -d, --description <text>  new description
+  -c, --content <text>      new content; "-" reads stdin
+  -g, --global              look only among the global memories
+  --json                    print JSON
+  -h, --help                display help for command
+
+Global Options:
+  -V, --version             output the version number
+  -p, --project <key>       project key (default: MINDBRIDGE_PROJECT or the git
+                            remote)
+"
+`;
+
+exports[`command line > prints help with the environment and exit codes, without needing a key 1`] = `
+"Usage: mindbridge [options] [command]
+
+Read and write the memory your AI assistants share.
+
+Options:
+  -V, --version              output the version number
+  -p, --project <key>        project key (default: MINDBRIDGE_PROJECT or the git
+                             remote)
+  -h, --help                 display help for command
+
+Commands:
+  index [options]            list the memories of this project and the global
+                             ones, one line each
+  get [options] <memory>     print one memory in full
+  save [options] <name>      save one fact, in this project (default) or global
+  update [options] <memory>  change the type, name, description or content of a
+                             memory
+  delete [options] <memory>  delete a memory (asks first, unless --yes)
+  handoff [options]          print a card to paste into another assistant: the
+                             last session, the repository and the memories
+  help [command]             display help for command
+
+Environment:
+  MINDBRIDGE_API_URL  API address (default: http://127.0.0.1:4000)
+  MINDBRIDGE_API_KEY  API key (create one with: pnpm keys:create --name cli)
+  MINDBRIDGE_PROJECT  project key, instead of the git remote of the current directory
+
+Exit codes: 0 success, 1 failure, 2 usage or configuration error.
+"
+`;

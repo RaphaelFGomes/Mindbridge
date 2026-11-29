@@ -33,6 +33,7 @@ test.describe('MCP server (stdio)', () => {
       'delete_memory',
       'get_memory',
       'memory_index',
+      'save_handoff',
       'save_memory',
       'update_memory',
     ]);

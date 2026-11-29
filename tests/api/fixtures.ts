@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -11,6 +12,24 @@ import { MemoriesClient, type NewMemory } from './support/memories-client.js';
 
 /** The built MCP server binary, run exactly as an assistant would spawn it. */
 const MCP_SERVER = fileURLToPath(new URL('../../apps/mcp/dist/index.js', import.meta.url));
+
+/** The built CLI, run as a person or a script would. */
+const CLI = fileURLToPath(new URL('../../apps/cli/dist/index.js', import.meta.url));
+
+export interface CliOptions {
+  /** Defaults to the test's project; null leaves MINDBRIDGE_PROJECT unset (git detection). */
+  project?: string | null;
+  apiKey?: string;
+  cwd?: string;
+  /** Written to stdin, which is never a terminal here. */
+  input?: string;
+}
+
+export interface CliResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
 
 export interface McpOptions {
   /** Defaults to the test's project; null leaves MINDBRIDGE_PROJECT unset (git detection). */
@@ -39,6 +58,8 @@ interface TestFixtures {
   memory: (overrides?: Partial<NewMemory>) => NewMemory;
   /** Spawns the MCP server over stdio and returns a connected MCP client. */
   connectMcp: (options?: McpOptions) => Promise<Client>;
+  /** Runs the CLI to completion. */
+  cli: (args: string[], options?: CliOptions) => Promise<CliResult>;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -103,6 +124,34 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       return client;
     });
     await Promise.all(clients.map((client) => client.close()));
+  },
+
+  cli: async ({ baseURL, project }, use) => {
+    await use(
+      (args, { project: scope = project, apiKey = testRunKey(), cwd, input = '' } = {}) =>
+        new Promise((resolve, reject) => {
+          const child = spawn(process.execPath, [CLI, ...args], {
+            ...(cwd !== undefined && { cwd }),
+            // PATH for git, HOME for its config, plus Mindbridge settings: nothing else leaks in.
+            env: {
+              PATH: process.env.PATH,
+              HOME: process.env.HOME,
+              MINDBRIDGE_API_URL: baseURL,
+              MINDBRIDGE_API_KEY: apiKey,
+              ...(scope !== null && { MINDBRIDGE_PROJECT: scope }),
+            },
+          });
+          let stdout = '';
+          let stderr = '';
+          child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+          child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+          child.on('error', reject);
+          child.on('close', (status) => {
+            resolve({ status, stdout, stderr });
+          });
+          child.stdin.end(input);
+        }),
+    );
   },
 
   memories: async ({ api, contract }, use) => {

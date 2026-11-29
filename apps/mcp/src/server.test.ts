@@ -89,6 +89,7 @@ describe('MCP server', () => {
       'delete_memory',
       'get_memory',
       'memory_index',
+      'save_handoff',
       'save_memory',
       'update_memory',
     ]);
@@ -98,6 +99,7 @@ describe('MCP server', () => {
     expect(byName.save_memory?.annotations?.readOnlyHint).toBe(false);
     expect(client.getInstructions()).toMatch(/memory_index/);
     expect(client.getInstructions()).toMatch(/Never save secrets/);
+    expect(client.getInstructions()).toMatch(/switch to another assistant.*save_handoff/);
   });
 
   it('announces itself with the package version', async () => {
@@ -147,6 +149,12 @@ describe('MCP server', () => {
         idempotentHint: true,
         openWorldHint: false,
       },
+      save_handoff: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     });
   });
 
@@ -163,6 +171,7 @@ describe('MCP server', () => {
       save_memory: ['memory'],
       update_memory: ['memory'],
       delete_memory: [],
+      save_handoff: ['memory'],
     });
     const index = tools.find((tool) => tool.name === 'memory_index');
     const entry = (index?.outputSchema?.properties?.memories as { items: { properties: object } })
@@ -328,6 +337,94 @@ describe('MCP server', () => {
       expect(text(result)).toBe(
         'The request is invalid.\n- body.name: must be kebab-case (e.g. "prefers-pnpm")',
       );
+    });
+  });
+
+  describe('save_handoff', () => {
+    const input = {
+      goal: 'Ship the CLI',
+      state: 'Commands work; docs pending.',
+      decisions: ['Bundle with tsdown: one file, npm deps kept external'],
+      nextSteps: ['Write the README section', 'Open the release'],
+    };
+    const content = [
+      '## Goal',
+      'Ship the CLI',
+      '## Current state',
+      'Commands work; docs pending.',
+      '## Decisions',
+      '- Bundle with tsdown: one file, npm deps kept external',
+      '## Next steps',
+      '1. Write the README section\n2. Open the release',
+    ].join('\n\n');
+    const listUrl = `/v1/memories?project=${encodeURIComponent(PROJECT)}&includeGlobal=false&limit=100&offset=0`;
+
+    it("saves the project's first handoff", async () => {
+      const saved = memory({ name: 'handoff', type: 'project', content });
+      const api = fakeApi(page([memory()]), json(201, saved));
+      const client = await connect(PROJECT, api);
+
+      const result = await call(client, 'save_handoff', input);
+
+      expect(
+        api.requests.map(({ method, url }) => `${method} ${url.pathname}${url.search}`),
+      ).toEqual([`GET ${listUrl}`, 'POST /v1/memories']);
+      expect(api.requests[1]?.body).toEqual({
+        project: PROJECT,
+        name: 'handoff',
+        type: 'project',
+        description: 'Session handoff: Ship the CLI',
+        content,
+      });
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toEqual({ memory: saved });
+      expect(text(result)).toMatch(
+        /^Handoff saved\. The user can print it with `mindbridge handoff`/,
+      );
+    });
+
+    it('replaces the previous handoff, whatever type it was saved with', async () => {
+      const previous = memory({ id: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'handoff' });
+      const api = fakeApi(page([memory(), previous]), json(200, previous));
+      const client = await connect(PROJECT, api);
+
+      // No decisions given: the section is left out.
+      const { goal, state, nextSteps } = input;
+      await call(client, 'save_handoff', { goal, state, nextSteps });
+
+      expect(api.requests[1]).toMatchObject({
+        method: 'PATCH',
+        url: new URL(`${API_URL}/v1/memories/${previous.id}`),
+        body: {
+          type: 'project',
+          description: 'Session handoff: Ship the CLI',
+          content: content.replace(
+            '## Decisions\n\n- Bundle with tsdown: one file, npm deps kept external\n\n',
+            '',
+          ),
+        },
+      });
+    });
+
+    it('needs a project, and asks for a goal, a state and a next step', async () => {
+      const api = fakeApi();
+      const outside = await call(await connect(null, api), 'save_handoff', input);
+      expect(outside.isError).toBe(true);
+      expect(text(outside)).toMatch(/^No project detected .*Handoffs belong to a project/);
+
+      const client = await connect(PROJECT, api);
+      for (const invalid of [{ goal: '' }, { state: '' }, { nextSteps: [] }]) {
+        const result = await call(client, 'save_handoff', { ...input, ...invalid });
+        expect(result.isError, JSON.stringify(invalid)).toBe(true);
+      }
+      expect(api.requests).toHaveLength(0);
+    });
+
+    it('turns API failures into tool errors', async () => {
+      const client = await connect(PROJECT, fakeApi(problem(401, 'UNAUTHORIZED', 'no')));
+      const result = await call(client, 'save_handoff', input);
+      expect(result.isError).toBe(true);
+      expect(text(result)).toMatch(/rejected the API key/);
     });
   });
 

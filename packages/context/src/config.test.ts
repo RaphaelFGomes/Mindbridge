@@ -61,4 +61,8 @@ describe('loadConfig', () => {
   it('names its errors', () => {
     expect(() => loadConfig({})).toThrow(expect.objectContaining({ name: 'ConfigError' }) as Error);
   });
+
+  it('says what is invalid, for any client (MCP server or CLI)', () => {
+    expect(() => loadConfig({})).toThrow(/^Invalid Mindbridge configuration:\n✖ /);
+  });
 });

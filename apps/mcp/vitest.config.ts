@@ -28,8 +28,8 @@ export default defineConfig({
       ],
       // Ratchet: just below measured coverage. Raise when it goes up; never lower.
       thresholds: {
-        statements: 99,
-        branches: 95,
+        statements: 100,
+        branches: 100,
         functions: 100,
         lines: 100,
       },

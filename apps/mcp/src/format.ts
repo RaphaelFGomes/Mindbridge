@@ -44,3 +44,33 @@ export function renderIndex(memories: Memory[], project: string | null): string 
   sections.push('Read a memory in full with get_memory and its id.');
   return sections.join('\n\n');
 }
+
+export interface Handoff {
+  goal: string;
+  state: string;
+  decisions: string[];
+  nextSteps: string[];
+}
+
+/** The handoff as markdown sections, ready for the next assistant. */
+export function renderHandoff({ goal, state, decisions, nextSteps }: Handoff): string {
+  return [
+    '## Goal',
+    goal.trim(),
+    '## Current state',
+    state.trim(),
+    ...(decisions.length > 0
+      ? ['## Decisions', decisions.map((decision) => `- ${decision.trim()}`).join('\n')]
+      : []),
+    '## Next steps',
+    nextSteps.map((step, index) => `${index + 1}. ${step.trim()}`).join('\n'),
+  ].join('\n\n');
+}
+
+const DESCRIPTION_MAX = 200;
+
+/** The memory's one-line description: the goal, cut to what the API accepts. */
+export function handoffDescription(goal: string): string {
+  const line = `Session handoff: ${goal.replace(/\s+/g, ' ').trim()}`;
+  return line.length <= DESCRIPTION_MAX ? line : `${line.slice(0, DESCRIPTION_MAX - 1)}…`;
+}
