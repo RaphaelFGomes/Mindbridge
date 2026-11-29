@@ -1,4 +1,4 @@
-# @mindbridge/cli
+# mindbridge-cli
 
 Read and write the memory your AI assistants share, from the terminal.
 
@@ -18,7 +18,7 @@ connect to Mindbridge.
 ## Install
 
 ```bash
-npm install --global @mindbridge/cli
+npm install --global mindbridge-cli
 export MINDBRIDGE_API_KEY=mb_...                 # the key, shown once by keys:create
 export MINDBRIDGE_API_URL=http://127.0.0.1:4000  # the default
 mindbridge --help

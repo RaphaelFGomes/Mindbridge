@@ -40,7 +40,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Mutation testing
-        run: pnpm --filter @mindbridge/${{ matrix.name }} test:mutation
+        run: pnpm --filter ./${{ matrix.dir }} test:mutation
       - name: Score in the job summary
         if: ${{ !cancelled() && hashFiles(format('{0}/reports/mutation/mutation.json', matrix.dir)) != '' }}
         run: node .github/scripts/mutation-summary.mjs "${{ matrix.dir }}/reports/mutation/mutation.json" "${{ matrix.name }}"

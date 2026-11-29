@@ -133,7 +133,7 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
 | `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                  |
 | `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                        |
 | `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                        |
-| `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter @mindbridge/cli` first); runs from the repo root, so it sees this repo's project unless `--project`                             |
+| `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                              |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check`                                                | Static checks                                                                                                                                                                 |
 | `pnpm --filter @mindbridge/api db:generate`                                                         | New migration after a schema change                                                                                                                                           |
 
@@ -187,7 +187,7 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   exit codes 0 / 1 failure / 2 usage or configuration. Every command has
   `--json`. Destructive commands ask on a TTY and require `--yes` otherwise.
   The help of every command is snapshot-tested (`src/__snapshots__`): after
-  an intended change, run `pnpm --filter @mindbridge/cli exec vitest run -u`
+  an intended change, run `pnpm --filter mindbridge-cli exec vitest run -u`
   and review the diff like any interface change.
   Config is read only when a command needs the API (so `--help` always works).
   tsdown inlines workspace packages (not published) and fails the build if
@@ -211,7 +211,7 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   Default targets: AGENTS.md, plus each tool's file only when the repository
   already has it. Memory order is the API's (by name), so the output is
   stable and `--check` is meaningful.
-- **Publishing the CLI:** `@mindbridge/cli` is the only published package
+- **Publishing the CLI:** `mindbridge-cli` is the only published package
   (everything else stays `private`). CI packs it and installs the tarball on
   Node 22.12.0 / 24 / 26 (`.github/scripts/smoke-cli-tarball.sh`: exact file
   list, `--version`, a clean failure without an API). Releases: bump
@@ -219,6 +219,8 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   `release-cli.yml` checks the tag matches, re-tests, packs and runs
   `npm stage publish --provenance`. The owner approves the staged version with
   2FA; nothing goes public otherwise. Never add bots that tag or publish.
+  `.pnpmfile.mjs` (`beforePacking`) strips devDependencies and scripts from
+  the packed manifest; the smoke test fails if any are left.
 - **Workspace packages** export a `@mindbridge/source` condition pointing at
   `src/index.ts`: typecheck, lint (tsconfig `customConditions`) and Vitest
   (`ssr.resolve.conditions`) use the source, while `tsconfig.build.json`
@@ -397,14 +399,16 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
 - 2026-11-29: v1.0 increment 5c — `mindbridge export` (`--target`,
   `--include-global`, `--check`, `--json`), with an end-to-end test that
   exports from the real API and catches a later change with `--check`.
-- **5d decisions:** package `@mindbridge/cli` (npm org `mindbridge`); a tag
-  pushed by the owner stages the release, the owner approves it with 2FA.
+- **5d decisions:** package `mindbridge-cli` (the npm scope `@mindbridge`
+  belongs to someone else, so no workspace package may ever be published
+  under it, and the packed manifest drops devDependencies, which name them);
+  a tag pushed by the owner stages the release, the owner approves it with 2FA.
 - 2026-11-29: v1.0 increment 5d — the CLI is publishable: package metadata,
   its own README and LICENSE, a tarball smoke test on three Node versions in
   CI, and `release-cli.yml` (staged publishing).
-- **First release (owner, once):** 2FA on the npm account; create the free
-  npm org `mindbridge`; a granular token (read/write, org `mindbridge`, 7-day
-  expiry) as the repository secret `NPM_BOOTSTRAP_TOKEN`; push `cli-v0.1.0`;
+- **First release (owner, once):** 2FA on the npm account; a granular token
+  (packages: read and write, 7-day expiry) as the repository secret
+  `NPM_BOOTSTRAP_TOKEN`; push `cli-v0.1.0`;
   approve on npmjs.com (creating the package also publishes a public
   `0.0.0-stage` placeholder). Then, in the package settings: trusted
   publisher = GitHub Actions, `RaphaelFGomes/Mindbridge`, `release-cli.yml`,

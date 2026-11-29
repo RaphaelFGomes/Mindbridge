@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs a packed @mindbridge/cli tarball the way a user would (npm, empty
+# Installs a packed mindbridge-cli tarball the way a user would (npm, empty
 # project, no install scripts) and checks what was published actually runs.
 set -euo pipefail
 
@@ -13,13 +13,22 @@ if [ "$files" != "$expected" ]; then
   exit 1
 fi
 
+# The manifest carries no development fields: devDependencies would name the
+# private workspace packages, in an npm scope (@mindbridge) owned by someone else.
+manifest="$(tar -xzOf "$tarball" package/package.json)"
+if [[ "$manifest" == *'"devDependencies"'* || "$manifest" == *'"scripts"'* || "$manifest" == *'@mindbridge/'* ]]; then
+  echo "The packed package.json still has development fields:" >&2
+  echo "$manifest" >&2
+  exit 1
+fi
+
 consumer="$(mktemp -d)"
 cd "$consumer"
 npm init --yes >/dev/null
 npm install --no-audit --no-fund --ignore-scripts "$tarball"
 
 # The bundle and its npm dependencies load, and report the packed version.
-packed="$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+packed="$(echo "$manifest" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
 reported="$(npx --no-install mindbridge --version)"
 if [ "$reported" != "$packed" ]; then
   echo "mindbridge --version printed '$reported', the package is $packed" >&2
@@ -37,4 +46,4 @@ if [ "$status" -ne 1 ] || [[ "$output" != *"Cannot reach the Mindbridge API"* ]]
   exit 1
 fi
 
-echo "@mindbridge/cli $packed installs and runs on Node $(node --version)."
+echo "mindbridge-cli $packed installs and runs on Node $(node --version)."

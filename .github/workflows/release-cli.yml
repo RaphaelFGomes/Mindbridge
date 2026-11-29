@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   stage:
-    name: Stage @mindbridge/cli on npm
+    name: Stage mindbridge-cli on npm
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -40,12 +40,12 @@ jobs:
         run: |
           version="$(node -p "require('./apps/cli/package.json').version")"
           if [ "$TAG" != "cli-v$version" ]; then
-            echo "::error::Tag $TAG does not match @mindbridge/cli $version (expected cli-v$version)"
+            echo "::error::Tag $TAG does not match mindbridge-cli $version (expected cli-v$version)"
             exit 1
           fi
       - name: Build, typecheck and test the CLI and the packages it bundles
-        run: pnpm turbo run build typecheck test --filter @mindbridge/cli...
-      - run: pnpm --filter @mindbridge/cli pack --pack-destination "$RUNNER_TEMP/pack"
+        run: pnpm turbo run build typecheck test --filter mindbridge-cli...
+      - run: pnpm --filter mindbridge-cli pack --pack-destination "$RUNNER_TEMP/pack"
       - name: Install the tarball like a user would, and run it
         run: .github/scripts/smoke-cli-tarball.sh "$RUNNER_TEMP"/pack/mindbridge-cli-*.tgz
       - name: Stage on npm (public only once the owner approves it with 2FA)

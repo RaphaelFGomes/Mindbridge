@@ -180,7 +180,7 @@ The same memories from a terminal or a script (`apps/cli`). It finds the project
 the same way the MCP server does (same code), so both see the same memories.
 
 ```bash
-pnpm turbo run build --filter @mindbridge/cli
+pnpm turbo run build --filter mindbridge-cli
 export MINDBRIDGE_API_KEY=mb_...        # pnpm keys:create --name cli
 pnpm mindbridge index                   # this project + global, one line each
 pnpm mindbridge get prefers-pnpm        # by name (project first, then global) or id
@@ -211,7 +211,7 @@ usually committed. `mindbridge export --check` writes nothing and fails when a
 file is out of date.
 
 Outside this repository, install it from npm (Node 22.12+):
-`npm install --global @mindbridge/cli`, then run `mindbridge` with the same
+`npm install --global mindbridge-cli`, then run `mindbridge` with the same
 environment. See [its README](apps/cli/README.md).
 
 Every command takes `--json` (the API's JSON, for scripts) and `--project <key>`;
