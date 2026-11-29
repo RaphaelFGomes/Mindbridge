@@ -63,7 +63,7 @@ jobs:
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
-          files: apps/api/coverage/lcov.info,apps/mcp/coverage/lcov.info,apps/web/coverage/lcov.info,packages/api-client/coverage/lcov.info
+          files: apps/api/coverage/lcov.info,apps/cli/coverage/lcov.info,apps/mcp/coverage/lcov.info,apps/web/coverage/lcov.info,packages/api-client/coverage/lcov.info,packages/context/coverage/lcov.info
           disable_search: true
           # Reporting must never break PR builds (e.g. Dependabot); a failed upload on main should.
           fail_ci_if_error: ${{ github.event_name == 'push' }}

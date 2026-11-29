@@ -22,6 +22,9 @@ component_management:
     - component_id: api
       name: API
       paths: ['apps/api/**']
+    - component_id: cli
+      name: CLI
+      paths: ['apps/cli/**']
     - component_id: mcp
       name: MCP server
       paths: ['apps/mcp/**']
@@ -31,3 +34,6 @@ component_management:
     - component_id: api-client
       name: API client
       paths: ['packages/api-client/**']
+    - component_id: context
+      name: Client context
+      paths: ['packages/context/**']
