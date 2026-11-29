@@ -1,9 +1,28 @@
 {
   "name": "@mindbridge/cli",
   "version": "0.1.0",
-  "private": true,
   "description": "Mindbridge CLI: read and write the memory your AI assistants share, from the terminal.",
   "license": "MIT",
+  "keywords": [
+    "mindbridge",
+    "ai",
+    "memory",
+    "mcp",
+    "cli",
+    "agents",
+    "claude",
+    "copilot",
+    "cursor"
+  ],
+  "homepage": "https://github.com/RaphaelFGomes/Mindbridge/tree/main/apps/cli#readme",
+  "bugs": {
+    "url": "https://github.com/RaphaelFGomes/Mindbridge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RaphaelFGomes/Mindbridge.git",
+    "directory": "apps/cli"
+  },
   "type": "module",
   "bin": {
     "mindbridge": "./dist/index.js"
@@ -11,6 +30,12 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",

@@ -144,6 +144,32 @@ jobs:
             api.log
           retention-days: 14
 
+  cli-package:
+    name: CLI package (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # engines.node is >=22.12: the floor, the LTS and the current release.
+        node: ['22.12.0', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter @mindbridge/cli
+      - run: pnpm --filter @mindbridge/cli pack --pack-destination "$RUNNER_TEMP/pack"
+      # Then run it on the Node version a user may have, not the one it was built with.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install the tarball like a user would, and run it
+        run: .github/scripts/smoke-cli-tarball.sh "$RUNNER_TEMP"/pack/mindbridge-cli-*.tgz
+
   e2e:
     name: E2E, accessibility & visual (Playwright + axe-core)
     runs-on: ubuntu-latest

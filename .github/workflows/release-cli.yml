@@ -1,0 +1,56 @@
+name: Release CLI
+
+# The owner pushes a tag `cli-vX.Y.Z` matching apps/cli/package.json. This
+# workflow checks the CLI again, packs it, installs the tarball and stages it
+# on npm. Nothing is public until the owner approves the staged version with
+# 2FA (npmjs.com, Staged Packages tab, or `npm stage approve <id>`).
+on:
+  push:
+    tags: ['cli-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    name: Stage @mindbridge/cli on npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC: trusted publishing and provenance, no stored token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: The tag must match the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./apps/cli/package.json').version")"
+          if [ "$TAG" != "cli-v$version" ]; then
+            echo "::error::Tag $TAG does not match @mindbridge/cli $version (expected cli-v$version)"
+            exit 1
+          fi
+      - name: Build, typecheck and test the CLI and the packages it bundles
+        run: pnpm turbo run build typecheck test --filter @mindbridge/cli...
+      - run: pnpm --filter @mindbridge/cli pack --pack-destination "$RUNNER_TEMP/pack"
+      - name: Install the tarball like a user would, and run it
+        run: .github/scripts/smoke-cli-tarball.sh "$RUNNER_TEMP"/pack/mindbridge-cli-*.tgz
+      - name: Stage on npm (public only once the owner approves it with 2FA)
+        env:
+          # Only for the very first release: trusted publishing can be set up
+          # once the package exists. Delete this secret right after.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: npm stage publish "$RUNNER_TEMP"/pack/mindbridge-cli-*.tgz --provenance
