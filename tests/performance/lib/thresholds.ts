@@ -1,15 +1,25 @@
-/** Normal operation (smoke, load, soak): any breach fails the run. */
+/**
+ * Normal operation (smoke, load, soak). Calibrated on the first CI baseline
+ * (2026-11-29, GitHub-hosted runner): zero failures in about 100,000 requests;
+ * reads and writes at 2 to 3 ms p95, and a p99 of at most 48 ms (writes, under
+ * load). p95 gets about 10 times headroom for shared-runner noise; p99 catches
+ * tail regressions (contention, N+1 queries) without flaking on disk stalls.
+ * On localhost a failed request is a bug, not noise, so failures must be zero.
+ */
 export const steadyThresholds = {
-  http_req_failed: ['rate<0.01'],
-  checks: ['rate>0.99'],
-  'http_req_duration{op:read}': ['p(95)<300'],
-  'http_req_duration{op:write}': ['p(95)<500'],
+  http_req_failed: ['rate==0'],
+  checks: ['rate==1'],
+  'http_req_duration{op:read}': ['p(95)<25', 'p(99)<250'],
+  'http_req_duration{op:write}': ['p(95)<25', 'p(99)<250'],
 };
 
-/** Past normal load on purpose: the API may slow down, but must not fall over. */
+/**
+ * Past capacity on purpose: the API may slow down, but must not fail requests.
+ * The latency budgets are provisional until the first arrival-rate run.
+ */
 export const stressThresholds = {
-  http_req_failed: ['rate<0.05'],
-  checks: ['rate>0.95'],
+  http_req_failed: ['rate<0.01'],
+  checks: ['rate>0.99'],
   'http_req_duration{op:read}': ['p(95)<1500'],
   'http_req_duration{op:write}': ['p(95)<2500'],
 };
