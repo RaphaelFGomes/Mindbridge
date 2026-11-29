@@ -13,5 +13,5 @@ export const options: Options = {
   summaryTrendStats,
 };
 
-export { journey as default, seed as setup, cleanup as teardown } from '../lib/workload.ts';
+export { user as default, seed as setup, cleanup as teardown } from '../lib/workload.ts';
 export const handleSummary = summarize('soak');

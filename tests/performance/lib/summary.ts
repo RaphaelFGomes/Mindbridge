@@ -41,11 +41,13 @@ export function summarize(scenario: string) {
     const requests = metric('http_reqs') ?? {};
     const vus = metric('vus_max')?.max ?? 0;
     const seconds = (data.state.testRunDurationMs / 1000).toFixed(0);
+    // Arrival-rate scenarios only: iterations k6 couldn't start because every VU was still busy.
+    const dropped = metric('dropped_iterations')?.count ?? 0;
 
     const markdown = [
       `## k6 ${scenario}`,
       '',
-      `${requests.count ?? 0} requests (${(requests.rate ?? 0).toFixed(1)}/s) from up to ${vus} virtual user${vus === 1 ? '' : 's'} in ${seconds} s · failed ${percent(metric('http_req_failed')?.rate)} · checks ${percent(metric('checks')?.rate)}`,
+      `${requests.count ?? 0} requests (${(requests.rate ?? 0).toFixed(1)}/s) from up to ${vus} virtual user${vus === 1 ? '' : 's'} in ${seconds} s · failed ${percent(metric('http_req_failed')?.rate)} · checks ${percent(metric('checks')?.rate)}${dropped > 0 ? ` · ${dropped} iterations dropped (the API could not keep up)` : ''}`,
       '',
       '| Latency | median | p95 | p99 | max |',
       '| --- | ---: | ---: | ---: | ---: |',

@@ -74,7 +74,16 @@ export function journey({ project, ids }: SetupData): void {
       deleteMemory(memory.id);
     }
   }
-  sleep(0.5 + Math.random()); // think time: people and assistants pause between calls
+}
+
+/**
+ * A person or assistant: one journey, then a pause (think time) before the next.
+ * For scenarios that set the number of users; the stress test sets a request
+ * rate instead and runs `journey` back to back.
+ */
+export function user(data: SetupData): void {
+  journey(data);
+  sleep(0.5 + Math.random());
 }
 
 export function cleanup({ ids }: SetupData): void {
