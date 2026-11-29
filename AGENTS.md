@@ -95,15 +95,20 @@ apps/api/                 Fastify REST API
   test/integration/       Testcontainers tests (real Postgres)
   drizzle/                generated SQL migrations — never edit by hand
 apps/mcp/                 MCP server (stdio), a client of the REST API
-  src/server.ts           tools: memory_index, get/save/update/delete_memory
-  src/git-remote.ts       project key from `git remote get-url origin`
+  src/server.ts           tools: memory_index, get/save/update/delete_memory, save_handoff
+apps/cli/                 CLI (`mindbridge`), a client of the REST API; bundled by tsdown
+  src/main.ts             commands; `main(argv, io)` returns the exit code (testable in-process)
+  src/index.ts            process glue: argv, stdio, TTY confirmation
+  src/git.ts              branch, changes and recent commits for the handoff card
+  test/fake-api.ts        the memories API in memory, for unit tests
 apps/web/                 Next.js 16 web UI (App Router, server-side API calls)
   src/proxy.ts            redirects to /login without a session cookie
   src/lib/session.ts      API key in an httpOnly cookie (server-only)
   src/lib/*.ts            pure logic (filters, form mapping, safe redirects) — unit tested
-packages/api-client/      Typed REST client shared by MCP and web
+packages/api-client/      Typed REST client shared by MCP, CLI and web
   src/generated/api.ts    types generated from apps/api/openapi.json — never edit
-tests/api/                Black-box API tests (Playwright `request`) + MCP over stdio
+packages/context/         Client config (MINDBRIDGE_* env), project key from `git remote`, HANDOFF
+tests/api/                Black-box API tests (Playwright `request`) + MCP over stdio + built CLI
 tests/e2e/                Browser E2E (Playwright): flows, axe-core, no-JavaScript project
   support/contract.ts     OpenAPI oracle: every response checked against /openapi.json
   fixtures.ts             per-test unique project key + auto-cleanup
@@ -127,6 +132,7 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
 | `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                  |
 | `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                        |
 | `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                        |
+| `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter @mindbridge/cli` first); runs from the repo root, so it sees this repo's project unless `--project`                             |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check`                                                | Static checks                                                                                                                                                                 |
 | `pnpm --filter @mindbridge/api db:generate`                                                         | New migration after a schema change                                                                                                                                           |
 
@@ -173,6 +179,30 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   typed from the generated OpenAPI types, and a compile-time assertion keeps
   its zod output schema equal to the contract. Tool errors are returned as
   `isError` results with a recovery hint, not thrown.
+- **CLI:** `main(argv, io)` never calls `process.exit` and gets env, cwd,
+  stdio, stdin, confirmation and `fetch` injected, so unit tests run it
+  in-process against `test/fake-api.ts`; `tests/api/specs/cli.spec.ts` runs
+  the built binary against the real API. Data on stdout, messages on stderr;
+  exit codes 0 / 1 failure / 2 usage or configuration. Every command has
+  `--json`. Destructive commands ask on a TTY and require `--yes` otherwise.
+  The help of every command is snapshot-tested (`src/__snapshots__`): after
+  an intended change, run `pnpm --filter @mindbridge/cli exec vitest run -u`
+  and review the diff like any interface change.
+  Config is read only when a command needs the API (so `--help` always works).
+  tsdown inlines workspace packages (not published) and fails the build if
+  anything from `node_modules` would be bundled (`deps.onlyBundle: []`) or
+  imported beyond `commander`, `openapi-fetch`, `zod` (`deps.onlyImport`):
+  npm dependencies keep their own license files.
+- **Project key:** MCP and CLI both use `@mindbridge/context`
+  (`detectProject`, `loadConfig`); never reimplement it, or the two would
+  file the same repository's memories under different keys.
+- **Handoff:** an ordinary memory named `handoff` (type `project`), one per
+  project (`HANDOFF` in `@mindbridge/context`). The MCP tool `save_handoff`
+  renders goal / state / decisions / next steps and replaces the previous one
+  (found by name, whatever its type); `mindbridge handoff` prints it with a
+  live git snapshot and every other visible memory in full. Git output
+  formats are explicit (`status --porcelain`, `log --format`), so the user's
+  git config can't change the card.
 - **Workspace packages** export a `@mindbridge/source` condition pointing at
   `src/index.ts`: typecheck, lint (tsconfig `customConditions`) and Vitest
   (`ssr.resolve.conditions`) use the source, while `tsconfig.build.json`
@@ -330,10 +360,28 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   VUs, 255 req/s) and soak (30 min, 41 req/s). Steady thresholds calibrated
   from it. Stress with think time didn't stress anything, so it now uses an
   arrival rate (journeys back to back, up to 1,500/s).
-- **Next steps (v0.4):**
-  1. Push; dispatch Performance (`stress`) and read where the API bends
-     (latency, dropped iterations).
-  2. Calibrate the stress latency budgets from that run, then close v0.4.
+- 2026-11-29: **v0.4 complete**, except the stress latency budgets
+  (`stressThresholds`), still provisional until the first arrival-rate run.
+- **v1.0 decisions:** CLI first (no infrastructure or cost; deploy after).
+  The deployed instance will serve only the owner (GitHub sign-in limited to
+  their account, no multi-tenancy).
+- 2026-11-29: v1.0 increment 5a — `apps/cli` (`index`, `get`, `save`,
+  `update`, `delete`, `--json`) and `packages/context` (config + project key,
+  moved out of the MCP server so both clients share it). Unit tests at 100%
+  coverage, end-to-end tests of the built binary in `tests/api`.
+- **5b/5c decisions:** the handoff is a memory with a reserved name (no API
+  change). `export` includes only project memories by default
+  (`--include-global` opts in: global ones are often personal and these files
+  get committed) and writes between `<!-- mindbridge:start -->` /
+  `<!-- mindbridge:end -->` markers, keeping hand-written content; `--check`
+  for CI.
+- 2026-11-29: v1.0 increment 5b — handoff: MCP `save_handoff` (MCP server
+  0.3.0) and `mindbridge handoff`; an end-to-end test saves through MCP and
+  prints through the CLI.
+- **Next steps:**
+  1. Push; run `pnpm test:mutation` and `pnpm test:api`.
+  2. From the next `k6-stress` artifact: calibrate `stressThresholds`.
+  3. v1.0 increment 5c: `mindbridge export`.
 
 ## Working rules
 

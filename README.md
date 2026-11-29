@@ -10,7 +10,8 @@ REST API or CLI.
 
 Mindbridge is also a **QA showcase**: every layer is covered by tests that run in CI.
 
-> **Status:** v0.3 — REST API, MCP server and web UI, each with its own test layers in CI.
+> **Status:** v0.4 — REST API, MCP server and web UI, with functional, security, mutation and
+> performance tests in CI.
 
 ## Why
 
@@ -35,7 +36,7 @@ Claude Code ─┐
 Copilot ─────┼── MCP server ─┐
 Cursor ──────┘               ├── REST API (Fastify + Zod) ── PostgreSQL + pgvector
 Browser ───── Web UI ────────┤
-                 CLI (v1.0) ─┘   ChatGPT: remote MCP + OAuth (v1.0)
+Terminal ──── CLI ───────────┘   ChatGPT: remote MCP + OAuth (v1.0)
 ```
 
 | Layer    | Tool                                                  |
@@ -171,6 +172,37 @@ unreachable while `curl` works, add `NODE_USE_ENV_PROXY=1` to its environment
 | `save_memory`   | Save one fact, scoped to the project (default) or global         |
 | `update_memory` | Change type, name, description or content                        |
 | `delete_memory` | Delete a memory (marked destructive, so clients ask for consent) |
+| `save_handoff`  | Where the session stands, for the next assistant (see below)     |
+
+## CLI
+
+The same memories from a terminal or a script (`apps/cli`). It finds the project
+the same way the MCP server does (same code), so both see the same memories.
+
+```bash
+pnpm turbo run build --filter @mindbridge/cli
+export MINDBRIDGE_API_KEY=mb_...        # pnpm keys:create --name cli
+pnpm mindbridge index                   # this project + global, one line each
+pnpm mindbridge get prefers-pnpm        # by name (project first, then global) or id
+pnpm mindbridge save prefers-pnpm --type feedback \
+  --description "Use pnpm, never npm" --content "The team standardized on pnpm."
+git log -1 --format=%B | pnpm mindbridge update prefers-pnpm --content -   # "-" reads stdin
+pnpm mindbridge delete prefers-pnpm     # asks first; --yes in scripts
+pnpm mindbridge handoff | pbcopy        # a card to paste into an assistant without MCP
+```
+
+**Switching assistants.** When the user moves on (or the context runs low), the
+assistant calls the MCP tool `save_handoff`: goal, current state, decisions and
+next steps, stored as the project's `handoff` memory (one per project, replaced
+on each save). `mindbridge handoff` turns it into a Markdown card with the
+repository's branch, uncommitted changes and recent commits, plus every memory
+in full, ready to paste into ChatGPT, Claude.ai or any chat that can't reach
+Mindbridge itself.
+
+Every command takes `--json` (the API's JSON, for scripts) and `--project <key>`;
+`--global` targets global memories. Data goes to stdout, messages to stderr.
+Exit codes: `0` success, `1` failure (API error, no such memory, cancelled),
+`2` usage or configuration error. Publishing to npm is part of v1.0.
 
 ## API
 
@@ -246,7 +278,7 @@ for reads and writes separately: about 10 times the measured baseline of 2 to
 - ✅ **v0.1** — API + database + unit/integration/API tests + CI
 - ✅ **v0.2** — local MCP server (Claude Code and Copilot can connect)
 - ✅ **v0.3** — Web UI + E2E + accessibility + visual
-- **v0.4** — k6 + security pipeline + mutation testing
+- ✅ **v0.4** — k6 + security pipeline + mutation testing
 - **v1.0** — deploy (remote MCP with OAuth → ChatGPT) + CLI on npm
 
 ## License
