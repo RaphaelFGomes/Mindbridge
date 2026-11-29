@@ -234,10 +234,12 @@ CI also fails when the Drizzle schema changes without a matching migration.
 Performance tests ([`tests/performance`](tests/performance)) are k6 scripts in
 TypeScript. Every run seeds its own project, mixes reads (the MCP index, web UI
 pages, single memories) with full create, update and delete cycles, and cleans
-up afterwards. The 30-second smoke runs on every push; load (50 virtual users),
-stress (up to 300) and soak (30 minutes) run daily in the
-[Performance](.github/workflows/performance.yml) workflow. Each run fails when
-p95 latency (reads and writes separately) or the error rate goes over budget.
+up afterwards. The 30-second smoke runs on every push; load (50 users), soak
+(30 users for 30 minutes) and stress (journeys back to back, up to 1,500 per
+second) run daily in the [Performance](.github/workflows/performance.yml)
+workflow. Under normal load no request may fail and p95 must stay under 25 ms,
+for reads and writes separately: about 10 times the measured baseline of 2 to
+3 ms, as headroom for shared CI runners.
 
 ## Roadmap
 

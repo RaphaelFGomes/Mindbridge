@@ -233,10 +233,15 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   deletes it in `teardown()`; write iterations create, update and delete, so
   a soak doesn't grow the database. Requests are tagged `op:read`,
   `op:write` or `op:setup` (seeding, kept out of the latency budgets) and
-  `name` (one metric per endpoint, not per id). Thresholds live in
-  `lib/thresholds.ts`: steady (smoke, load, soak) and stress. Smoke runs in
-  the CI `api` job; `performance.yml` runs load (50 VUs), stress (to 300 VUs)
-  and soak (30 VUs, 30 min) daily, each with its own Postgres and API
+  `name` (one metric per endpoint, not per id). Smoke, load and soak run
+  `user` (journey + think time) with a set number of VUs; stress runs
+  `journey` back to back at a set arrival rate, because users with think time
+  barely load the API. k6 calls `setup(null)`: lifecycle functions take no
+  parameters with defaults. Thresholds live in `lib/thresholds.ts`, steady
+  (zero failures, p95 < 25 ms, p99 < 250 ms, calibrated from the CI baseline;
+  the reasoning is in the file) and stress. Smoke runs in the CI `api` job;
+  `performance.yml` runs load (50 VUs), stress (up to 1,500 journeys/s) and
+  soak (30 VUs, 30 min) daily, each with its own Postgres and API
   (`NODE_ENV=production`, `LOG_LEVEL=warn`). Summaries go to the job summary.
   The owner runs k6 only in CI: never suggest installing it on their machine.
   Locally, `pnpm typecheck` and `pnpm lint` cover the scripts (`@types/k6`).
@@ -319,13 +324,16 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   boundaries, error mapping, log behaviour, OpenAPI = committed file) and
   simplifying redundant code the survivors exposed.
 - 2026-11-28: v0.4 increment 4d — k6 performance tests: smoke in CI (every
-  push), load/stress/soak in `performance.yml` (daily + manual). Starting
-  thresholds are generous placeholders.
+  push), load/stress/soak in `performance.yml` (daily + manual).
+- 2026-11-29: first k6 baseline on CI: 0 failures in about 240,000 requests,
+  p95 2 to 3 ms for reads and writes in load (50 VUs, 62 req/s), stress (300
+  VUs, 255 req/s) and soak (30 min, 41 req/s). Steady thresholds calibrated
+  from it. Stress with think time didn't stress anything, so it now uses an
+  arrival rate (journeys back to back, up to 1,500/s).
 - **Next steps (v0.4):**
-  1. Push; check the k6 smoke in CI (its first real run), then dispatch
-     Performance (`all`).
-  2. Calibrate `lib/thresholds.ts` from those numbers (tight budgets with
-     headroom for runner noise), then close v0.4.
+  1. Push; dispatch Performance (`stress`) and read where the API bends
+     (latency, dropped iterations).
+  2. Calibrate the stress latency budgets from that run, then close v0.4.
 
 ## Working rules
 
