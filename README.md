@@ -290,7 +290,7 @@ pages, single memories) with full create, update and delete cycles, and cleans
 up afterwards. The 30-second smoke runs on every push; load (50 users), soak
 (30 users for 30 minutes) and stress (journeys back to back, up to 1,500 per
 second) run daily in the [Performance](.github/workflows/performance.yml)
-workflow. Under normal load no request may fail and p95 must stay under 25 ms,
+workflow. Under load and soak no request may fail and p95 must stay under 25 ms,
 for reads and writes separately: about 10 times the measured baseline of 2 to
 3 ms, as headroom for shared CI runners.
 

@@ -286,7 +286,9 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   `journey` back to back at a set arrival rate, because users with think time
   barely load the API. k6 calls `setup(null)`: lifecycle functions take no
   parameters with defaults. Thresholds live in `lib/thresholds.ts`, steady
-  (zero failures, p95 < 25 ms, p99 < 250 ms, calibrated from the CI baseline;
+  for load and soak (zero failures, p95 < 25 ms, p99 < 250 ms, calibrated
+  from the CI baseline), smoke (zero failures, p95 < 250 ms only: about 20
+  writes are too few for a tight percentile;
   the reasoning is in the file) and stress. Smoke runs in the CI `api` job;
   `performance.yml` runs load (50 VUs), stress (up to 1,500 journeys/s) and
   soak (30 VUs, 30 min) daily, each with its own Postgres and API
@@ -420,6 +422,10 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   with the bootstrap token, approved by the owner with 2FA (security key),
   SLSA provenance attached. Staging a new package also created a public
   `0.0.0-stage` placeholder (harmless: `latest` is 0.1.0).
+- 2026-11-30: the CI smoke failed on writes, p95 66 ms against 25 ms: about 18
+  writes, so p95 was the second-slowest request, and one disk stall on the
+  runner decided it. The smoke now has its own thresholds (zero failures,
+  p95 < 250 ms); the 25 ms budget stays for load and soak.
 - **Next steps:**
   1. npm side done on 2026-11-30: trusted publisher added (stage-only,
      pending validation until 2026-12-02 12:36 UTC: a release staged by
