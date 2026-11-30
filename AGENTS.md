@@ -426,16 +426,15 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   writes, so p95 was the second-slowest request, and one disk stall on the
   runner decided it. The smoke now has its own thresholds (zero failures,
   p95 < 250 ms); the 25 ms budget stays for load and soak.
+- 2026-11-30: **`mindbridge-cli` 0.1.1 published through trusted publishing**
+  (registry: published by "GitHub Actions" via OIDC, approved by the owner,
+  SLSA provenance): the release path needs no token from now on. Token
+  publishing is disallowed on the package. The unscoped npm package
+  `mindbridge` belongs to someone else: docs say `npx mindbridge-cli`, never
+  `npx mindbridge`.
 - **Next steps:**
-  1. npm side done on 2026-11-30: trusted publisher added (stage-only,
-     pending validation until 2026-12-02 12:36 UTC: a release staged by
-     `release-cli.yml` before then validates it; otherwise delete and
-     re-create it just before the next release) and token publishing
-     disallowed. Left: delete the `NPM_BOOTSTRAP_TOKEN` secret, then release
-     0.1.1 (prepared: key hints say the key is created on the server) to
-     validate trusted publishing without a token.
-  2. From the next `k6-stress` artifact: calibrate `stressThresholds`.
-  3. Then deploy: remote MCP with OAuth, for the owner only.
+  1. From the next `k6-stress` artifact: calibrate `stressThresholds`.
+  2. Then deploy: remote MCP with OAuth, for the owner only.
 
 ## Working rules
 
