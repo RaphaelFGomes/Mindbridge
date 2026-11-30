@@ -74,6 +74,10 @@ GitHub description:
 5. Browser extension for ChatGPT web / Claude.ai (later phase).
 6. Record which API key (i.e. which assistant) created or last changed each
    memory — the auth layer already knows `request.apiKey`.
+7. A lighter listing for the index (names and descriptions, no content): the
+   MCP `memory_index` and `mindbridge index` download every memory in full.
+   The first stress run moved 10.5 KB per request and saturated at about
+   820 req/s; serializing full lists is the likely bottleneck (profile first).
 
 ## Roadmap
 
@@ -432,9 +436,14 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   publishing is disallowed on the package. The unscoped npm package
   `mindbridge` belongs to someone else: docs say `npx mindbridge-cli`, never
   `npx mindbridge`.
+- 2026-11-30: first arrival-rate stress run: 445,119 requests at 820/s on
+  average, zero failures, 27% of the planned journeys dropped; once
+  saturated, p95 470 ms, all server-side waiting (500 journeys in flight /
+  capacity). `stressThresholds` calibrated from it: zero failures, throughput
+  above 500 req/s, p95 < 1 s and p99 < 1.5 s. **v0.4 complete.**
 - **Next steps:**
-  1. From the next `k6-stress` artifact: calibrate `stressThresholds`.
-  2. Then deploy: remote MCP with OAuth, for the owner only.
+  1. Deploy: remote MCP with OAuth, for the owner only (hosting options
+     first).
 
 ## Working rules
 

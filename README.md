@@ -292,7 +292,11 @@ up afterwards. The 30-second smoke runs on every push; load (50 users), soak
 second) run daily in the [Performance](.github/workflows/performance.yml)
 workflow. Under load and soak no request may fail and p95 must stay under 25 ms,
 for reads and writes separately: about 10 times the measured baseline of 2 to
-3 ms, as headroom for shared CI runners.
+3 ms, as headroom for shared CI runners. Past capacity, the stress test pushes
+journeys faster than the API can serve them: on a GitHub runner it saturates at
+about 820 requests/s, and it slows down (p95 470 ms, all of it queueing) without
+failing a single one of 445,000 requests. The stress budgets fail the run if
+requests start failing or capacity collapses.
 
 ## Roadmap
 
