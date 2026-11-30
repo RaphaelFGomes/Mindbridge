@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/RaphaelFGomes/Mindbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/RaphaelFGomes/Mindbridge/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/RaphaelFGomes/Mindbridge/graph/badge.svg)](https://codecov.io/gh/RaphaelFGomes/Mindbridge)
+[![npm](https://img.shields.io/npm/v/mindbridge-cli)](https://www.npmjs.com/package/mindbridge-cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Vendor-agnostic shared memory for AI assistants.** Save context, decisions and

@@ -416,11 +416,20 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   to "Require two-factor authentication and disallow tokens". A new trusted
   publisher expires unless used within 2 days: add it just before the next
   release.
+- 2026-11-30: **`mindbridge-cli` 0.1.0 published**: staged by `release-cli.yml`
+  with the bootstrap token, approved by the owner with 2FA (security key),
+  SLSA provenance attached. Staging a new package also created a public
+  `0.0.0-stage` placeholder (harmless: `latest` is 0.1.0).
 - **Next steps:**
-  1. Run `pnpm test:mutation` and `pnpm test:api`; commit; push.
-  2. The first release (above).
-  3. From the next `k6-stress` artifact: calibrate `stressThresholds`.
-  4. Then deploy: remote MCP with OAuth, for the owner only.
+  1. npm side done on 2026-11-30: trusted publisher added (stage-only,
+     pending validation until 2026-12-02 12:36 UTC: a release staged by
+     `release-cli.yml` before then validates it; otherwise delete and
+     re-create it just before the next release) and token publishing
+     disallowed. Left: delete the `NPM_BOOTSTRAP_TOKEN` secret, then release
+     0.1.1 (prepared: key hints say the key is created on the server) to
+     validate trusted publishing without a token.
+  2. From the next `k6-stress` artifact: calibrate `stressThresholds`.
+  3. Then deploy: remote MCP with OAuth, for the owner only.
 
 ## Working rules
 
