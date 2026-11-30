@@ -22,7 +22,7 @@ const NO_PROJECT =
 const HELP_FOOTER = `
 Environment:
   MINDBRIDGE_API_URL  API address (default: http://127.0.0.1:4000)
-  MINDBRIDGE_API_KEY  API key (create one with: pnpm keys:create --name cli)
+  MINDBRIDGE_API_KEY  API key, created on the Mindbridge server: pnpm keys:create --name cli
   MINDBRIDGE_PROJECT  project key, instead of the git remote of the current directory
 
 Exit codes: 0 success, 1 failure, 2 usage or configuration error.`;

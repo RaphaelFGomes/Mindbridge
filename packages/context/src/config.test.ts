@@ -54,6 +54,8 @@ describe('loadConfig', () => {
   });
 
   it('tells the user how to get a key, whether it is missing or malformed', () => {
+    // Clients may be installed far from the server (npm): say where the command runs.
+    expect(() => loadConfig({})).toThrow(/on the Mindbridge server with `pnpm keys:create/);
     expect(() => loadConfig({})).toThrow(/keys:create/);
     expect(() => loadConfig({ MINDBRIDGE_API_KEY: 'sk-123' })).toThrow(/keys:create/);
   });

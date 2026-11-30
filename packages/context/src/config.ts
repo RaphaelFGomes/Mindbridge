@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const KEY_HINT =
-  'must be a Mindbridge API key (mb_…); create one with `pnpm keys:create --name <assistant>`';
+  'must be a Mindbridge API key (mb_…); create one on the Mindbridge server with `pnpm keys:create --name <assistant>`';
 
 const envSchema = z.object({
   MINDBRIDGE_API_URL: z
