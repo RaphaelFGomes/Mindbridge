@@ -170,6 +170,88 @@ jobs:
       - name: Install the tarball like a user would, and run it
         run: .github/scripts/smoke-cli-tarball.sh "$RUNNER_TEMP"/pack/mindbridge-cli-*.tgz
 
+  containers:
+    name: Containers (build, API tests against the images, Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # image findings go to the Security tab
+    env:
+      COMPOSE_FILE: docker-compose.stack.yml
+      API_URL: http://127.0.0.1:4100
+      WEB_URL: http://127.0.0.1:3100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the images
+        run: docker compose build
+      - name: Start the stack (Postgres, migration, API, web)
+        run: |
+          docker compose up --detach web
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 2 "$API_URL/health"
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 2 --output /dev/null "$WEB_URL/login"
+      - name: Create an API key inside the API container
+        run: |
+          key="$(docker compose exec -T api node dist/scripts/keys.js create --name ci-containers --quiet)"
+          echo "::add-mask::$key"
+          echo "MINDBRIDGE_API_KEY=$key" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: API tests against the API image (incl. MCP and CLI end to end)
+        run: pnpm test:api
+      - name: The web image serves pages with their security headers
+        run: |
+          headers="$(curl --silent --show-error --fail --dump-header - --output /dev/null "$WEB_URL/login")"
+          echo "$headers"
+          grep -qi '^content-security-policy: .*nonce-' <<<"$headers"
+          grep -qi '^x-frame-options: DENY' <<<"$headers"
+      - name: Scan the API image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: mindbridge-api:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-api-image.sarif
+          exit-code: '1'
+      - name: Scan the web image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: mindbridge-web:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-web-image.sarif
+          exit-code: '1'
+      - name: Upload API image findings
+        if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-api-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-api-image.sarif
+          category: trivy-api-image
+      - name: Upload web image findings
+        if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-web-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-web-image.sarif
+          category: trivy-web-image
+      - name: Container logs
+        if: ${{ failure() }}
+        run: docker compose logs
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: docker compose down --volumes
+
   e2e:
     name: E2E, accessibility & visual (Playwright + axe-core)
     runs-on: ubuntu-latest
