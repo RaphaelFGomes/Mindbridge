@@ -110,6 +110,8 @@ apps/web/                 Next.js 16 web UI (App Router, server-side API calls)
   src/proxy.ts            redirects to /login without a session cookie
   src/lib/session.ts      API key in an httpOnly cookie (server-only)
   src/lib/*.ts            pure logic (filters, form mapping, safe redirects) — unit tested
+apps/*/Dockerfile         API and web images (multi-stage, run as `node`, build from the repo root)
+docker-compose.stack.yml  the whole stack in containers, as deployed (docker-compose.yml: dev DB only)
 packages/api-client/      Typed REST client shared by MCP, CLI and web
   src/generated/api.ts    types generated from apps/api/openapi.json — never edit
 packages/context/         Client config (MINDBRIDGE_* env), project key from `git remote`, HANDOFF
@@ -169,8 +171,7 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   (`allowBuilds` in `pnpm-workspace.yaml`); approve only with a reason.
   pnpm also enforces `minimumReleaseAge` (7 days), `blockExoticSubdeps` and
   `trustPolicy: no-downgrade`; Dependabot has a matching 7-day cooldown.
-  `minimumReleaseAgeExclude` lists exact versions locked before the policy
-  existed — **remove it after 2026-12-02**. Every GitHub Action is pinned to a
+  Every GitHub Action is pinned to a
   full commit SHA with the version in a comment (Dependabot bumps both).
 - **Auth:** `/v1/*` requires `Authorization: Bearer mb_…`, checked in an
   `onRequest` hook of the `/v1` scope (before validation). Keys live in
@@ -225,6 +226,18 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   2FA; nothing goes public otherwise. Never add bots that tag or publish.
   `.pnpmfile.mjs` (`beforePacking`) strips devDependencies and scripts from
   the packed manifest; the smoke test fails if any are left.
+- **Containers:** images build from the repository root (`docker build -f
+apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
+  `packageManager`, `pnpm fetch` (cached on the lockfile), full install,
+  build. API runtime: `pnpm deploy --prod` output (only `dist`, `drizzle` and
+  production dependencies); the same image runs `dist/scripts/migrate.js` and
+  `dist/scripts/keys.js`. Web runtime: the Next.js `standalone` server
+  (`next start` still works locally, with a warning). Files are owned by root
+  and the process runs as `node`. `.dockerignore` keeps `.env*`, `.auth` and
+  build output out of the context. The CI `containers` job runs `pnpm test:api`
+  against the API container and Trivy against both images (SARIF). Base images
+  are pinned by tag for now (Docker Hub is unreachable from the owner's
+  assistant sandbox): pin digests from a machine with Docker.
 - **Workspace packages** export a `@mindbridge/source` condition pointing at
   `src/index.ts`: typecheck, lint (tsconfig `customConditions`) and Vitest
   (`ssr.resolve.conditions`) use the source, while `tsconfig.build.json`
@@ -441,9 +454,28 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   saturated, p95 470 ms, all server-side waiting (500 journeys in flight /
   capacity). `stressThresholds` calibrated from it: zero failures, throughput
   above 500 req/s, p95 < 1 s and p99 < 1.5 s. **v0.4 complete.**
-- **Next steps:**
-  1. Deploy: remote MCP with OAuth, for the owner only (hosting options
-     first).
+- **v1.0 deploy decisions:** a managed OAuth provider issues the tokens
+  (sign-in restricted to the owner's GitHub account); hosting that scales to
+  zero (Cloud Run or Fly, Postgres on Neon with pgvector). Providers are
+  picked when their increments start, after the owner checks current prices
+  (pricing pages are unreachable from the assistant sandbox). MCP spec
+  2026-07-28 makes Streamable HTTP stateless (no `Mcp-Session-Id`), prefers
+  Client ID Metadata Documents and deprecates Dynamic Client Registration; the
+  MCP SDK v2 (`@modelcontextprotocol/server` 2.4, Fastify adapter) still
+  negotiates 2025-11-25 and ships resource-server helpers, no authorization
+  server.
+- 2026-12-02: `minimumReleaseAgeExclude` removed (every locked version passes
+  the 7-day policy on its own).
+- 2026-12-02: v1.0 increment 6a — containers: API and web Dockerfiles,
+  `docker-compose.stack.yml`, CI job running the API tests against the API
+  image and Trivy on both images.
+- **Next steps (deploy):**
+  1. 6a: push; check the `containers` job; run the stack locally once.
+  2. 6b: remote MCP over Streamable HTTP as an OAuth resource server
+     (protected resource metadata, JWT validation), tested with a fake
+     authorization server.
+  3. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
+     smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
 
 ## Working rules
 

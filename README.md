@@ -77,6 +77,20 @@ curl -s 'http://127.0.0.1:4000/v1/memories?project=github.com/acme/widgets' \
   -H "authorization: Bearer $MINDBRIDGE_API_KEY"
 ```
 
+**The whole stack in containers**, as it runs when deployed (Postgres, a
+one-off migration, the API and the web UI, built from source):
+
+```bash
+docker compose -f docker-compose.stack.yml up --build --detach
+docker compose -f docker-compose.stack.yml exec api node dist/scripts/keys.js create --name web
+open http://127.0.0.1:3100            # API on http://127.0.0.1:4100
+docker compose -f docker-compose.stack.yml down --volumes
+```
+
+CI builds both images, runs the whole API test suite (MCP and CLI included)
+against the API container, checks the web container's security headers and
+scans both images with Trivy.
+
 ## Authentication
 
 Every `/v1` route requires `Authorization: Bearer <key>`; `/health`, `/docs` and
