@@ -1,6 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // A self-contained server (.next/standalone) with only the files it needs:
+  // what the container image ships. The root is the monorepo, so workspace
+  // packages are traced too.
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   // No "X-Powered-By: Next.js" header.
   poweredByHeader: false,
   headers() {

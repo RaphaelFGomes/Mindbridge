@@ -1,0 +1,24 @@
+# Keep the build context small and free of secrets: images are built from
+# source, so nothing generated, installed or local comes in.
+.git
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/reports
+**/test-results
+**/playwright-report
+**/.stryker-tmp
+**/*.tsbuildinfo
+**/*.sarif
+**/.DS_Store
+
+# Secrets and sessions
+**/.env
+**/.env.*
+!**/.env.example
+**/.auth
+
+# Large and irrelevant to the images
+tests/e2e/specs/__screenshots__

@@ -1,0 +1,65 @@
+# The whole stack in containers, as it runs when deployed: Postgres, a one-off
+# migration, the API and the web UI, built from source. Ports listen on
+# 127.0.0.1 only. (docker-compose.yml is just the development database.)
+#
+#   docker compose -f docker-compose.stack.yml up --build --detach
+#   docker compose -f docker-compose.stack.yml exec api node dist/scripts/keys.js create --name web
+#   open http://127.0.0.1:3100
+#   docker compose -f docker-compose.stack.yml down --volumes
+name: mindbridge-stack
+
+x-database-url: &database-url postgres://mindbridge:mindbridge@postgres:5432/mindbridge
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: mindbridge
+      POSTGRES_PASSWORD: mindbridge
+      POSTGRES_DB: mindbridge
+    volumes:
+      - stackdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mindbridge -d mindbridge']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  migrate:
+    image: mindbridge-api
+    pull_policy: never # built by the api service
+    command: ['node', 'dist/scripts/migrate.js']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: mindbridge-api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: *database-url
+    ports:
+      - '127.0.0.1:${STACK_API_PORT:-4100}:4000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: mindbridge-web
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      MINDBRIDGE_API_URL: http://api:4000
+    ports:
+      - '127.0.0.1:${STACK_WEB_PORT:-3100}:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  stackdata:
