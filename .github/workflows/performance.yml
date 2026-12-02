@@ -59,6 +59,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mindbridge/api build
       - run: pnpm db:migrate
+      - name: Commit without waiting for the runner's disk
+        # Every commit waits for its WAL flush, and shared runners' disks stall now
+        # and then: on 2026-12-01 load writes reached p95 28 ms (usually 3 ms) while
+        # reads stayed at 2 ms. Off, as usual for throwaway CI databases: these
+        # tests measure the API and its queries; durability is not under test.
+        run: >-
+          psql "$DATABASE_URL"
+          -c 'ALTER SYSTEM SET synchronous_commit = off'
+          -c 'SELECT pg_reload_conf()'
+          -c 'SHOW synchronous_commit'
       - name: Create an API key for this run
         working-directory: apps/api
         run: |

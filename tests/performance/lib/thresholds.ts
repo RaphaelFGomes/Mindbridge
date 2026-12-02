@@ -5,6 +5,8 @@
  * load). p95 gets about 10 times headroom for shared-runner noise; p99 catches
  * tail regressions (contention, N+1 queries) without flaking on disk stalls.
  * On localhost a failed request is a bug, not noise, so failures must be zero.
+ * performance.yml runs Postgres with synchronous_commit = off: a commit doesn't
+ * wait on the runner's disk, whose stalls once pushed write p95 to 28 ms.
  */
 export const steadyThresholds = {
   http_req_failed: ['rate==0'],

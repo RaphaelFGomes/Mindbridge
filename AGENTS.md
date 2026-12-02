@@ -309,7 +309,9 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   the reasoning is in the file) and stress. Smoke runs in the CI `api` job;
   `performance.yml` runs load (50 VUs), stress (up to 1,500 journeys/s) and
   soak (30 VUs, 30 min) daily, each with its own Postgres and API
-  (`NODE_ENV=production`, `LOG_LEVEL=warn`). Summaries go to the job summary.
+  (`NODE_ENV=production`, `LOG_LEVEL=warn`; Postgres with
+  `synchronous_commit = off`, so commits don't wait on the runner's disk).
+  Summaries go to the job summary.
   The owner runs k6 only in CI: never suggest installing it on their machine.
   Locally, `pnpm typecheck` and `pnpm lint` cover the scripts (`@types/k6`).
 - **Coverage:** the gate is `coverage.thresholds` in `apps/api/vitest.config.ts`
@@ -469,6 +471,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
 - 2026-12-02: v1.0 increment 6a — containers: API and web Dockerfiles,
   `docker-compose.stack.yml`, CI job running the API tests against the API
   image and Trivy on both images.
+- 2026-12-02: the scheduled load run failed on writes (p95 28 ms against
+  25 ms, p99 121 ms; usually 3 ms) while reads stayed at 2 ms: commits waiting
+  on WAL flushes to a stalling shared-runner disk. `performance.yml` now sets
+  `synchronous_commit = off`; the budgets are unchanged. The same night's
+  stress ran at 680 req/s (820 before): runners vary by about 20%, inside the
+  500 req/s floor.
 - **Next steps (deploy):**
   1. 6a: push; check the `containers` job; run the stack locally once.
   2. 6b: remote MCP over Streamable HTTP as an OAuth resource server
