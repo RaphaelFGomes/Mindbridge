@@ -23,6 +23,9 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+# The runtime needs node only: npm, npx and corepack (with their own
+# dependencies, and their advisories) stay out.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 # The only place Next.js writes at run time.
 RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
 USER node

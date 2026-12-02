@@ -188,8 +188,9 @@ jobs:
       - name: Start the stack (Postgres, migration, API, web)
         run: |
           docker compose up --detach web
-          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 2 "$API_URL/health"
-          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 2 --output /dev/null "$WEB_URL/login"
+          # --retry-all-errors: a container still starting can accept and then reset a connection.
+          curl --silent --show-error --fail --retry 30 --retry-all-errors --retry-delay 2 "$API_URL/health"
+          curl --silent --show-error --fail --retry 30 --retry-all-errors --retry-delay 2 --output /dev/null "$WEB_URL/login"
       - name: Create an API key inside the API container
         run: |
           key="$(docker compose exec -T api node dist/scripts/keys.js create --name ci-containers --quiet)"
@@ -233,6 +234,14 @@ jobs:
           format: sarif
           output: trivy-web-image.sarif
           exit-code: '1'
+      - name: List image findings
+        if: ${{ !cancelled() }}
+        run: |
+          for sarif in trivy-api-image.sarif trivy-web-image.sarif; do
+            [ -f "$sarif" ] || continue
+            echo "== $sarif: $(jq '[.runs[].results[]] | length' "$sarif") finding(s)"
+            jq -r '.runs[].results[] | .message.text | gsub("\n"; " · ")' "$sarif"
+          done
       - name: Upload API image findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-api-image.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

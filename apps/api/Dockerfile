@@ -25,6 +25,9 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000
 WORKDIR /app
 # Owned by root, run as node: the process can read its code but not change it.
 COPY --from=build /app ./
+# The runtime needs node only: npm, npx and corepack (with their own
+# dependencies, and their advisories) stay out.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
