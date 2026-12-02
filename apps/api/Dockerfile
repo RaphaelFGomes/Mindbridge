@@ -23,11 +23,16 @@ RUN pnpm install --frozen-lockfile --prefer-offline \
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000
 WORKDIR /app
+# Debian's security fixes published since the base image was built (the tag
+# lags: libzstd1 was one HIGH fix behind on 2026-12-02). Then npm, npx and
+# corepack go, with their own dependencies and advisories: the runtime needs
+# node only.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade --yes \
+ && rm -rf /var/lib/apt/lists/* \
+    /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 # Owned by root, run as node: the process can read its code but not change it.
 COPY --from=build /app ./
-# The runtime needs node only: npm, npx and corepack (with their own
-# dependencies, and their advisories) stay out.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

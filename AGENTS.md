@@ -232,8 +232,10 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   build. API runtime: `pnpm deploy --prod` output (only `dist`, `drizzle` and
   production dependencies); the same image runs `dist/scripts/migrate.js` and
   `dist/scripts/keys.js`. Web runtime: the Next.js `standalone` server
-  (`next start` still works locally, with a warning). Files are owned by root
-  and the process runs as `node`. `.dockerignore` keeps `.env*`, `.auth` and
+  (`next start` still works locally, with a warning). Runtime stages apply
+  Debian's pending security updates (`apt-get upgrade`: the base tag lags
+  behind fixes) and delete npm, npx and corepack (node is all they need).
+  Files are owned by root and the process runs as `node`. `.dockerignore` keeps `.env*`, `.auth` and
   build output out of the context. The CI `containers` job runs `pnpm test:api`
   against the API container and Trivy against both images (SARIF). Base images
   are pinned by tag for now (Docker Hub is unreachable from the owner's
@@ -477,6 +479,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   `synchronous_commit = off`; the budgets are unchanged. The same night's
   stress ran at 680 req/s (820 before): runners vary by about 20%, inside the
   500 req/s floor.
+- 2026-12-02: first CI runs of the `containers` job: 47 API tests (MCP and
+  CLI included) pass against the API image. Fixed on the way: curl gave up on
+  a connection reset while the web container started (`--retry-all-errors`);
+  Trivy flagged npm's bundled dependencies (npm removed from the images) and
+  then libzstd1, a Debian HIGH fix the `node:26-slim` tag didn't have yet
+  (`apt-get upgrade` at build time).
 - **Next steps (deploy):**
   1. 6a: push; check the `containers` job; run the stack locally once.
   2. 6b: remote MCP over Streamable HTTP as an OAuth resource server
