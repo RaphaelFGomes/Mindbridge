@@ -16,8 +16,9 @@ export default defineConfig({
       exclude: [
         'src/**/*.test.ts',
         'src/generated/**',
-        // Process entry point: exercised end-to-end over stdio by tests/api.
+        // Process entry points: exercised end to end by tests/api (stdio and HTTP).
         'src/index.ts',
+        'src/http.ts',
       ],
       reporter: [
         'text',

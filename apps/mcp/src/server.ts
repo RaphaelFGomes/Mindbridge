@@ -5,7 +5,7 @@ import { MindbridgeApiError, type ApiClient, type Memory } from '@mindbridge/api
 import { HANDOFF } from '@mindbridge/context';
 import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
 
-export const SERVER_VERSION = '0.3.0';
+export const SERVER_VERSION = '0.4.0';
 
 const MEMORY_TYPES = ['user', 'feedback', 'project', 'reference'] as const;
 
