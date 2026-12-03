@@ -22,6 +22,7 @@ describe('contentSecurityPolicy (production)', () => {
       'font-src': ["'self'"],
       'connect-src': ["'self'"],
       'object-src': ["'none'"],
+      'worker-src': ["'none'"],
       'base-uri': ["'self'"],
       'form-action': ["'self'"],
       'frame-ancestors': ["'none'"],
@@ -40,9 +41,10 @@ describe('contentSecurityPolicy (production)', () => {
     expect(policy['style-src']).not.toContain("'unsafe-inline'");
   });
 
-  it('blocks plugins, framing, foreign forms and base-tag hijacking', () => {
+  it('blocks plugins, workers, framing, foreign forms and base-tag hijacking', () => {
     expect(policy).toMatchObject({
       'object-src': ["'none'"],
+      'worker-src': ["'none'"],
       'frame-ancestors': ["'none'"],
       'form-action': ["'self'"],
       'base-uri': ["'self'"],

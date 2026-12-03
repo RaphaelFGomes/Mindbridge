@@ -16,6 +16,9 @@ export function contentSecurityPolicy(nonce: string, { development = false } = {
     "font-src 'self'",
     `connect-src 'self'${development ? ' ws: wss:' : ''}`,
     "object-src 'none'",
+    // No web workers here. Left undefined, worker-src would fall back to script-src,
+    // whose nonce and 'strict-dynamic' don't map cleanly onto workers (ZAP 10055).
+    "worker-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

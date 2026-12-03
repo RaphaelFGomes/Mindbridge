@@ -506,6 +506,10 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   OAuth resource server (`dist/http.js`, MCP server 0.4.0): 93 unit tests,
   100% coverage. `jose` pinned to 6.2.18 for now: 6.2.19 was inside the 7-day
   release-age window.
+- 2026-12-03: a new `zaproxy:stable` started flagging the web CSP (10055,
+  "Wildcard Directive"): `worker-src` was undefined, so it fell back to
+  `script-src` (nonce + `'strict-dynamic'`). The app runs no workers: the CSP
+  now sets `worker-src 'none'`. Exactly what pinning ZAP to `stable` is for.
 - **Next steps (deploy):**
   1. 6b-2: end-to-end tests of `dist/http.js` against the real API with a
      fake authorization server (discovery + JWKS + minted tokens); an MCP
