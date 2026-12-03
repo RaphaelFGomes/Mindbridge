@@ -98,8 +98,10 @@ apps/api/                 Fastify REST API
   src/**/*.test.ts        unit tests (no database)
   test/integration/       Testcontainers tests (real Postgres)
   drizzle/                generated SQL migrations — never edit by hand
-apps/mcp/                 MCP server (stdio), a client of the REST API
+apps/mcp/                 MCP server, a client of the REST API: stdio (index.ts) and Streamable HTTP (http.ts)
   src/server.ts           tools: memory_index, get/save/update/delete_memory, save_handoff
+  src/http-app.ts         remote server: OAuth resource server, stateless, Origin checks
+  src/oauth.ts            JWT access-token checks (jose) and authorization server discovery
 apps/cli/                 CLI (`mindbridge`), a client of the REST API; bundled by tsdown
   src/main.ts             commands; `main(argv, io)` returns the exit code (testable in-process)
   src/index.ts            process glue: argv, stdio, TTY confirmation
@@ -185,6 +187,21 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   typed from the generated OpenAPI types, and a compile-time assertion keeps
   its zod output schema equal to the contract. Tool errors are returned as
   `isError` results with a recovery hint, not thrown.
+- **Remote MCP (HTTP):** `dist/http.js` serves the same tools over
+  Streamable HTTP, stateless (a fresh McpServer per POST; GET/DELETE get 405),
+  as an OAuth 2.1 resource server: Protected Resource Metadata (RFC 9728) at
+  `/.well-known/oauth-protected-resource[/<path>]`, `401` with a
+  `WWW-Authenticate` challenge pointing at it, JWT access tokens checked with
+  `jose` (asymmetric algorithms only, issuer, audience = the public URL unless
+  `MINDBRIDGE_OAUTH_AUDIENCE`, 30 s clock skew), then **the subject must be
+  `MINDBRIDGE_OAUTH_SUBJECT`** (the owner, even if others can sign in at the
+  provider) and the optional scope (`403 insufficient_scope`). The JWKS comes
+  from the issuer's metadata (RFC 8414, then OIDC discovery; the metadata must
+  name the same issuer). A request with an `Origin` not in
+  `MINDBRIDGE_MCP_ALLOWED_ORIGINS` gets 403 (DNS rebinding). It calls the API
+  with its own API key (`MINDBRIDGE_API_KEY`); remote clients have no git
+  repository, so the project is `MINDBRIDGE_PROJECT` or none. Unit tests drive
+  it with the real MCP client through `fastify.inject` (no sockets).
 - **CLI:** `main(argv, io)` never calls `process.exit` and gets env, cwd,
   stdio, stdin, confirmation and `fetch` injected, so unit tests run it
   in-process against `test/fake-api.ts`; `tests/api/specs/cli.spec.ts` runs
@@ -485,12 +502,15 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   Trivy flagged npm's bundled dependencies (npm removed from the images) and
   then libzstd1, a Debian HIGH fix the `node:26-slim` tag didn't have yet
   (`apt-get upgrade` at build time).
+- 2026-12-03: v1.0 increment 6b-1 — remote MCP over Streamable HTTP as an
+  OAuth resource server (`dist/http.js`, MCP server 0.4.0): 93 unit tests,
+  100% coverage. `jose` pinned to 6.2.18 for now: 6.2.19 was inside the 7-day
+  release-age window.
 - **Next steps (deploy):**
-  1. 6a: push; check the `containers` job; run the stack locally once.
-  2. 6b: remote MCP over Streamable HTTP as an OAuth resource server
-     (protected resource metadata, JWT validation), tested with a fake
-     authorization server.
-  3. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
+  1. 6b-2: end-to-end tests of `dist/http.js` against the real API with a
+     fake authorization server (discovery + JWKS + minted tokens); an MCP
+     image in `docker-compose.stack.yml` and the `containers` job.
+  2. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
      smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
 
 ## Working rules
