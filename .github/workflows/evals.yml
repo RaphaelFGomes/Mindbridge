@@ -1,0 +1,97 @@
+name: AI evals
+
+# Given Mindbridge's MCP tools, does a model find, use and save the right
+# memories? promptfoo drives Claude against the real MCP server and API, on a
+# throwaway database. Each run is billed by the Anthropic API (cents), so it runs
+# weekly and on demand, not on every push. Needs the ANTHROPIC_API_KEY secret.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  promptfoo:
+    name: promptfoo (claude-haiku-5-5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: mindbridge
+          POSTGRES_PASSWORD: mindbridge
+          POSTGRES_DB: mindbridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mindbridge -d mindbridge"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://mindbridge:mindbridge@localhost:5432/mindbridge
+      MINDBRIDGE_API_URL: http://127.0.0.1:4010
+    steps:
+      - name: The Anthropic API key is configured
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the repository secret ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            tests/evals/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # The evals' own lockfile (promptfoo stays out of the product's dependencies).
+      - run: pnpm --dir tests/evals install --frozen-lockfile
+      - name: The checks are right (before paying for a run)
+        run: pnpm --dir tests/evals test
+      - run: pnpm turbo run build --filter @mindbridge/api --filter @mindbridge/mcp
+      - run: pnpm db:migrate
+      - name: Create an API key for this run
+        working-directory: apps/api
+        run: |
+          key="$(node --import tsx src/scripts/keys.ts create --name ci-evals --quiet)"
+          echo "::add-mask::$key"
+          echo "MINDBRIDGE_API_KEY=$key" >> "$GITHUB_ENV"
+      - name: Start the API
+        env:
+          HOST: 127.0.0.1
+          PORT: '4010'
+          NODE_ENV: production
+        run: |
+          nohup node apps/api/dist/server.js > api.log 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MINDBRIDGE_API_URL/health"
+      - name: Seed the memories the cases ask about
+        run: pnpm --dir tests/evals seed
+      - name: Run the evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: pnpm --dir tests/evals eval
+      - name: Summary
+        if: ${{ !cancelled() && hashFiles('tests/evals/reports/results.json') != '' }}
+        run: node tests/evals/summary.mjs tests/evals/reports/results.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-evals
+          path: |
+            tests/evals/reports/
+            api.log
+          retention-days: 30

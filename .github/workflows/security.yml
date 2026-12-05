@@ -102,17 +102,22 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Give Trivy the workspace lockfile
+      - name: Give Trivy the lockfiles
         # pnpm 12 writes two YAML documents to pnpm-lock.yaml: pnpm's own binaries,
-        # then the workspace's dependencies. Trivy reads the first one only, so it
-        # scanned pnpm and nothing else (found 2026-12-05: a CRITICAL cross-spawn
-        # passed here while the image scan caught it). Scan a copy of the second.
+        # then the dependencies. Trivy reads the first one only, so it scanned pnpm
+        # and nothing else (found 2026-12-05: a CRITICAL cross-spawn passed here
+        # while the image scan caught it). Scan a copy of the second, for the
+        # workspace and for the AI evals (their own lockfile; they hold an API key).
         run: |
-          mkdir -p trivy-input
+          mkdir -p trivy-input/evals
           awk '/^---$/ { n++; next } n == 2' pnpm-lock.yaml > trivy-input/pnpm-lock.yaml
+          awk '/^---$/ { n++; next } n == 2' tests/evals/pnpm-lock.yaml > trivy-input/evals/pnpm-lock.yaml
           # Fail loudly if the format changes again, rather than scanning nothing.
           grep -q '^  fastify@' trivy-input/pnpm-lock.yaml
-          echo "$(grep -c '^  [@a-z][^ ]*@[0-9]' trivy-input/pnpm-lock.yaml) locked packages to scan"
+          grep -q '^  promptfoo@' trivy-input/evals/pnpm-lock.yaml
+          for lockfile in trivy-input/pnpm-lock.yaml trivy-input/evals/pnpm-lock.yaml; do
+            echo "$lockfile: $(grep -c '^  [@a-z][^ ]*@[0-9]' "$lockfile") locked packages to scan"
+          done
       - name: Scan the lockfile and config
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
