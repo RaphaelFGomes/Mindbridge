@@ -546,11 +546,17 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   checks its free plan. `check:issuer` verifies any provider's metadata (PKCE
   S256, DCR or CIMD, JWKS, endpoints). The example also enables CORS: allowed
   origins now get CORS headers. Setup steps in `docs/remote-mcp.md`.
-- **Next steps (deploy):**
-  1. cross-spawn → 7.1.0 once it clears the 7-day release age
-     (2026-12-05 18:49 UTC): `pnpm update cross-spawn --recursive --depth Infinity`.
-  2. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
-     smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
+- 2026-12-05: cross-spawn 7.1.0 once it cleared the 7-day release age (the
+  lockfile swaps the version, nothing else). The dependency scan's first real
+  run had caught it in red, as it should.
+- **Next steps (deploy):** hosting before the Auth0 tenant, since the Auth0
+  API identifier (the tokens' audience) can't change and should be the MCP
+  server's final URL.
+  1. 6d: hosting (the owner compares Cloud Run and Fly.io, with Neon for
+     Postgres + pgvector), the public URLs, an owner-triggered deploy
+     workflow, smoke and ZAP against the deployed instance.
+  2. 6c: the Auth0 tenant, following `docs/remote-mcp.md`; `check:issuer`.
+  3. 6e: connect ChatGPT; decide how a remote client picks a project.
 
 ## Working rules
 
