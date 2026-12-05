@@ -75,11 +75,16 @@ export function buildHttpApp(options: HttpAppOptions): FastifyInstance {
   app.addHook('onRequest', async (request, reply) => {
     const { origin } = request.headers;
     if (origin === undefined) return;
-    if (!options.allowedOrigins.includes(origin)) {
+    // The header carries the configured origin that matched, never the request's text.
+    let allowed: string | undefined;
+    for (const candidate of options.allowedOrigins) {
+      if (candidate === origin) allowed = candidate;
+    }
+    if (allowed === undefined) {
       await reply.code(403).send(rpcError(-32000, `Origin ${origin} is not allowed.`));
       return;
     }
-    reply.raw.setHeader('access-control-allow-origin', origin);
+    reply.raw.setHeader('access-control-allow-origin', allowed);
     reply.raw.setHeader('vary', 'Origin');
     reply.raw.setHeader('access-control-expose-headers', 'WWW-Authenticate, Mcp-Protocol-Version');
   });

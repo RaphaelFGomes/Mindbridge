@@ -205,7 +205,9 @@ docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks,
   broken JWKS is the server's failure (500, logged). A request with an `Origin` not in
   `MINDBRIDGE_MCP_ALLOWED_ORIGINS` gets 403 (DNS rebinding); an allowed one
   gets CORS headers (on the raw response, so the transport's replies carry
-  them) and its `OPTIONS` preflight answered. It calls the API
+  them) and its `OPTIONS` preflight answered. `Access-Control-Allow-Origin`
+  carries the configured origin that matched, never the request header
+  (Semgrep `cors-misconfiguration`: no request input in CORS headers). It calls the API
   with its own API key (`MINDBRIDGE_API_KEY`); remote clients have no git
   repository, so the project is `MINDBRIDGE_PROJECT` or none. Unit tests drive
   it with the real MCP client through `fastify.inject` (no sockets);
