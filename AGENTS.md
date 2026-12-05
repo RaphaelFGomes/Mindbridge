@@ -26,8 +26,9 @@ GitHub description:
   lets Claude Code, Copilot (VS Code agent mode), Cursor, Gemini CLI and
   ChatGPT read/write the same memory. Support both transports: stdio (local)
   and Streamable HTTP (remote).
-- **ChatGPT only accepts remote MCP (HTTP + OAuth)**, so deployment and auth
-  are in scope, not an afterthought.
+- **ChatGPT only accepts remote MCP (HTTP + OAuth)**, so the remote server
+  and its auth are built and tested; hosting it is optional (v1.1), since every
+  other client works locally.
 - **Fallbacks for tools without MCP:**
   - `mindbridge handoff` — prints a "handoff card" (goal, current state,
     decisions, next steps, files touched) ready to paste into any chat.
@@ -85,7 +86,8 @@ GitHub description:
 - **v0.2** — local MCP server (Claude Code and Copilot can connect)
 - **v0.3** — Web UI + E2E + accessibility + visual
 - **v0.4** — k6 + security pipeline + mutation testing
-- **v1.0** — deploy (remote MCP with OAuth → ChatGPT) + CLI on npm
+- **v1.0** — CLI on npm + remote MCP server ready (OAuth, tested, containerized) + Pact + promptfoo
+- **v1.1** (optional) — deploy, so ChatGPT can connect
 
 ## Repo layout & commands
 
@@ -141,6 +143,7 @@ docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks,
 | `pnpm test:e2e`                                                                                     | Browser E2E + accessibility (needs `pnpm db:up`; builds and starts API :4011 + web :3011)                                                                                     |
 | `pnpm visual:browser` then `pnpm test:visual`                                                       | Visual snapshots; the browser runs in the official Playwright container (`-- --update-snapshots` to accept an intended change, then commit `tests/e2e/specs/__screenshots__`) |
 | `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                  |
+| `pnpm test:contract`                                                                                | Pact: consumers (CLI) record their contracts in `pacts/`, then the real API verifies them (needs Docker: Testcontainers)                                                      |
 | `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                        |
 | `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                        |
 | `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                              |
@@ -350,6 +353,22 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   Summaries go to the job summary.
   The owner runs k6 only in CI: never suggest installing it on their machine.
   Locally, `pnpm typecheck` and `pnpm lint` cover the scripts (`@types/k6`).
+- **Contract tests (Pact):** consumer-driven. Each consumer records what
+  _its own code_ asks of the API (`src/*.pact.ts`, `vitest.pact.config.ts`,
+  `test:pact`), against Pact's mock server, into `<repo>/pacts` (git-ignored,
+  rewritten each run): the CLI runs `main()`. The API verifies every contract
+  (`test/contract/provider.test.ts`, vitest project `contract`) on a real port
+  and a Testcontainers database. Provider states are a shared vocabulary
+  (`no memories`, `a memory "prefers-pnpm" in github.com/acme/widgets`, which
+  returns `{ id }` for `fromProviderState`). Contracts carry a placeholder key
+  that the verifier swaps for a real one; a different key stays, so 401s
+  remain verifiable. PactV3 because some commands make two requests (read,
+  then change). Matcher pitfalls: regex patterns as strings (Pact's Rust core
+  rejects JavaScript escapes like `\/`); `Content-Type` as an exact value (a
+  regex on it never matches: Pact parses media type and parameters), spelled
+  `Content-Type` (or Pact adds a duplicate). Pact's mock server binds a port: it can't run in the owner's
+  assistant sandbox. Complements the OpenAPI checks: those hold the API to its
+  spec, these to what consumers actually rely on.
 - **Coverage:** the gate is `coverage.thresholds` in `apps/api/vitest.config.ts`
   (unit + integration combined). Codecov is reporting only: uploaded via OIDC
   (no token secret), `comment: false`, informational statuses. Raise the
@@ -551,14 +570,24 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
 - 2026-12-05: cross-spawn 7.1.0 once it cleared the 7-day release age (the
   lockfile swaps the version, nothing else). The dependency scan's first real
   run had caught it in red, as it should.
-- **Next steps (deploy):** hosting before the Auth0 tenant, since the Auth0
-  API identifier (the tokens' audience) can't change and should be the MCP
-  server's final URL.
-  1. 6d: hosting (the owner compares Cloud Run and Fly.io, with Neon for
-     Postgres + pgvector), the public URLs, an owner-triggered deploy
-     workflow, smoke and ZAP against the deployed instance.
-  2. 6c: the Auth0 tenant, following `docs/remote-mcp.md`; `check:issuer`.
-  3. 6e: connect ChatGPT; decide how a remote client picks a project.
+- **2026-12-05 decision: no hosting in v1.0.** Hosting only serves ChatGPT;
+  Claude Code, Copilot, Cursor, the CLI and the web UI all work locally. The
+  remote server stays built, tested end to end and containerized, with the
+  setup in `docs/remote-mcp.md`. Deploy + ChatGPT move to an optional v1.1;
+  v1.0 gains what the QA strategy still lists as planned: Pact and promptfoo.
+- 2026-12-05: v1.0 increment 7a — Pact: the CLI's contract (7 interactions:
+  list, read, create, update, delete, a rejected key, a field error) and its
+  verification against the real API; CI job `contract`. Pact pulls
+  `@scarf/scarf` (install analytics): denied in `allowBuilds`.
+- **Next steps (v1.0):**
+  1. Pact 7b: the MCP server and the web app as consumers.
+  2. promptfoo: does a model find and use the right memory through MCP?
+     (needs an LLM API key and a budget: the owner's call).
+  3. Close v1.0: README and roadmap, tag `v1.0.0`.
+- **v1.1 (optional):** hosting before the Auth0 tenant (the Auth0 API
+  identifier, the tokens' audience, can't change and should be the MCP
+  server's final URL); Auth0 per `docs/remote-mcp.md` and `check:issuer`;
+  connect ChatGPT and decide how a remote client picks a project.
 
 ## Working rules
 

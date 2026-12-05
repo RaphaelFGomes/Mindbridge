@@ -37,7 +37,7 @@ Claude Code ─┐
 Copilot ─────┼── MCP server ─┐
 Cursor ──────┘               ├── REST API (Fastify + Zod) ── PostgreSQL + pgvector
 Browser ───── Web UI ────────┤
-Terminal ──── CLI ───────────┘   ChatGPT: remote MCP + OAuth (v1.0)
+Terminal ──── CLI ───────────┘   ChatGPT: remote MCP + OAuth (self-hosted)
 ```
 
 | Layer    | Tool                                                  |
@@ -176,8 +176,8 @@ Other MCP clients (Cursor, Gemini CLI...) take the same command and environment.
 **Remote clients (ChatGPT).** `dist/http.js` serves the same tools over
 Streamable HTTP as an OAuth resource server: an authorization server (Auth0,
 for instance) signs you in, and only your tokens get through. Setup, provider
-checks and settings: [docs/remote-mcp.md](docs/remote-mcp.md). Deployment is
-part of v1.0.
+checks and settings: [docs/remote-mcp.md](docs/remote-mcp.md). It runs wherever
+you host it; ChatGPT needs it on a public HTTPS URL.
 If a client does not start the server in your repository, set `MINDBRIDGE_PROJECT`
 (e.g. `github.com/acme/widgets`).
 
@@ -266,7 +266,7 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | Unit          | Vitest (incl. HTTP-level tests via `app.inject`)                                                | ✅      |
 | Integration   | Vitest + Testcontainers (real Postgres, no DB mocks)                                            | ✅      |
 | API           | Playwright `request` + Schemathesis (OpenAPI-driven)                                            | ✅      |
-| Contract      | Pact (Web ↔ API, CLI ↔ API)                                                                     | Planned |
+| Contract      | Pact: consumers record what their code asks of the API, the real API verifies it (CLI so far)   | Partial |
 | E2E           | Playwright: user flows, security checks, no-JavaScript fallbacks                                | ✅      |
 | Visual        | Playwright screenshots (desktop + mobile), browser in the official container                    | ✅      |
 | Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks                                 | ✅      |
@@ -324,7 +324,8 @@ requests start failing or capacity collapses.
 - ✅ **v0.2** — local MCP server (Claude Code and Copilot can connect)
 - ✅ **v0.3** — Web UI + E2E + accessibility + visual
 - ✅ **v0.4** — k6 + security pipeline + mutation testing
-- **v1.0** — deploy (remote MCP with OAuth → ChatGPT) + CLI on npm
+- **v1.0** — CLI on npm + remote MCP server (OAuth) + contract tests (Pact) + AI evals (promptfoo)
+- **v1.1** (optional) — hosted instance, so ChatGPT can connect
 
 ## License
 
