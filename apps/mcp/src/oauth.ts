@@ -1,4 +1,11 @@
-import { errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
+import {
+  createRemoteJWKSet,
+  customFetch,
+  errors,
+  jwtVerify,
+  type JWTPayload,
+  type JWTVerifyGetKey,
+} from 'jose';
 
 /** Why a request's token was refused, as RFC 6750 names it. */
 export class TokenError extends Error {
@@ -29,20 +36,29 @@ export interface TokenVerifierOptions {
 /** Asymmetric only: a symmetric (HS*) or unsigned token could be forged. */
 const ALGORITHMS = ['RS256', 'PS256', 'ES256', 'EdDSA'];
 
-function describe(error: unknown): string {
+/**
+ * What is wrong with the token itself, or undefined when the failure lies
+ * elsewhere (keys unreachable, a broken JWKS response): that is the server's
+ * problem, not a reason to reject the token.
+ */
+function describe(error: unknown): string | undefined {
   if (error instanceof errors.JWTExpired) return 'The token has expired.';
   if (error instanceof errors.JWTClaimValidationFailed) {
     return `The token's "${error.claim}" claim is not accepted here.`;
   }
-  if (error instanceof errors.JOSEAlgNotAllowed)
+  if (error instanceof errors.JOSEAlgNotAllowed) {
     return 'The token is not signed with an accepted algorithm.';
+  }
   if (
     error instanceof errors.JWKSNoMatchingKey ||
     error instanceof errors.JWSSignatureVerificationFailed
   ) {
     return 'The token is not signed by the authorization server.';
   }
-  return 'The token is malformed.';
+  if (error instanceof errors.JWSInvalid || error instanceof errors.JWTInvalid) {
+    return 'The token is malformed.';
+  }
+  return undefined;
 }
 
 /** `scope` is a space-separated string (RFC 9068); some servers send an `scp` array. */
@@ -73,7 +89,9 @@ export function createTokenVerifier({
         clockTolerance: 30,
       }));
     } catch (error) {
-      throw new TokenError(401, 'invalid_token', describe(error));
+      const problem = describe(error);
+      if (problem === undefined) throw error;
+      throw new TokenError(401, 'invalid_token', problem);
     }
     if (payload.sub !== subject) {
       throw new TokenError(
@@ -104,10 +122,12 @@ export function metadataUrls(issuer: string): URL[] {
   return [...new Set(urls)].map((url) => new URL(url));
 }
 
+export type Fetch = (url: string | URL, init?: RequestInit) => Promise<Response>;
+
 /** The authorization server's JWKS URL, from its metadata. */
 export async function discoverJwksUri(
   issuer: string,
-  fetch: (url: URL, init: RequestInit) => Promise<Response> = globalThis.fetch,
+  fetch: Fetch = globalThis.fetch,
 ): Promise<string> {
   for (const url of metadataUrls(issuer)) {
     let response: Response;
@@ -130,4 +150,23 @@ export async function discoverJwksUri(
     return metadata.jwks_uri;
   }
   throw new Error(`No authorization server metadata found for ${issuer}.`);
+}
+
+/**
+ * The authorization server's signing keys, discovered on the first token rather
+ * than at startup: the server boots even while the authorization server is
+ * unreachable (cold starts). A failed discovery isn't kept; the next token
+ * retries it. jose caches and refreshes the keys themselves.
+ */
+export function discoveredKeys(issuer: string, fetch: Fetch = globalThis.fetch): JWTVerifyGetKey {
+  let keys: Promise<JWTVerifyGetKey> | undefined;
+  const load = () =>
+    (keys ??= discoverJwksUri(issuer, fetch).then(
+      (uri) => createRemoteJWKSet(new URL(uri), { [customFetch]: fetch }),
+      (error: unknown) => {
+        keys = undefined;
+        throw error;
+      },
+    ));
+  return async (header, token) => (await load())(header, token);
 }

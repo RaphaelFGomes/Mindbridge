@@ -1,6 +1,21 @@
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
+import {
+  CompactSign,
+  createLocalJWKSet,
+  errors,
+  exportJWK,
+  generateKeyPair,
+  SignJWT,
+  type JWK,
+  type JWTPayload,
+} from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTokenVerifier, discoverJwksUri, metadataUrls, TokenError } from './oauth.js';
+import {
+  createTokenVerifier,
+  discoveredKeys,
+  discoverJwksUri,
+  metadataUrls,
+  TokenError,
+} from './oauth.js';
 
 const ISSUER = 'https://auth.example.com';
 const AUDIENCE = 'https://mcp.example.com/mcp';
@@ -11,14 +26,16 @@ let sign: (
   options?: { key?: CryptoKey; alg?: string; kid?: string },
 ) => Promise<string>;
 let otherKey: CryptoKey;
+let ownKey: CryptoKey;
+let publicJwk: JWK;
 let keys: ReturnType<typeof createLocalJWKSet>;
 
 beforeAll(async () => {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
   otherKey = (await generateKeyPair('ES256')).privateKey;
-  keys = createLocalJWKSet({
-    keys: [{ ...(await exportJWK(publicKey)), kid: 'k1', alg: 'ES256' }],
-  });
+  ownKey = privateKey;
+  publicJwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'ES256' };
+  keys = createLocalJWKSet({ keys: [publicJwk] });
   // Every claim in the payload, so a test can override any of them.
   sign = (claims, { key = privateKey, alg = 'ES256', kid = 'k1' } = {}) => {
     const now = Math.floor(Date.now() / 1000);
@@ -160,6 +177,29 @@ describe('createTokenVerifier', () => {
     ).toBe(403);
   });
 
+  it('calls a token whose claims are not an object malformed', async () => {
+    const notClaims = await new CompactSign(new TextEncoder().encode('"just a string"'))
+      .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
+      .sign(ownKey);
+    expect((await refusal(notClaims)).message).toBe('The token is malformed.');
+  });
+
+  it("lets infrastructure failures through: they aren't the token's fault", async () => {
+    const unreachable = new Error('connect ECONNREFUSED');
+    const brokenJwks = new errors.JOSEError(
+      'Expected 200 OK from the JSON Web Key Set HTTP response',
+    );
+    for (const failure of [unreachable, brokenJwks]) {
+      const verifyDown = createTokenVerifier({
+        keys: () => Promise.reject(failure),
+        issuer: ISSUER,
+        audience: AUDIENCE,
+        subject: OWNER,
+      });
+      await expect(verifyDown(await sign({}))).rejects.toBe(failure);
+    }
+  });
+
   it('names its errors', () => {
     expect(new TokenError(401, 'invalid_token', 'x').name).toBe('TokenError');
   });
@@ -188,9 +228,10 @@ describe('discoverJwksUri', () => {
 
   function serve(responses: Record<string, Response | Error>) {
     const asked: string[] = [];
-    const fetch = (url: URL, init: RequestInit) => {
-      asked.push(`${url.href} ${new Headers(init.headers).get('accept') ?? ''}`);
-      const answer = responses[url.href] ?? new Response('not found', { status: 404 });
+    const fetch = (url: string | URL, init?: RequestInit) => {
+      const href = String(url);
+      asked.push(`${href} ${new Headers(init?.headers).get('accept') ?? ''}`);
+      const answer = responses[href] ?? new Response('not found', { status: 404 });
       return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
     };
     return { asked, fetch };
@@ -242,5 +283,64 @@ describe('discoverJwksUri', () => {
     await expect(discoverJwksUri(ISSUER, serve({}).fetch)).rejects.toThrow(
       `No authorization server metadata found for ${ISSUER}.`,
     );
+  });
+});
+
+describe('discoveredKeys', () => {
+  const METADATA = `${ISSUER}/.well-known/oauth-authorization-server`;
+  const JWKS = `${ISSUER}/jwks`;
+  const json = (body: object, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  function authorizationServer(available = true) {
+    const asked: string[] = [];
+    const state = { available, jwksStatus: 200 };
+    const fetch = (url: string | URL) => {
+      const href = String(url);
+      asked.push(href);
+      if (href === METADATA && state.available) {
+        return Promise.resolve(json({ issuer: ISSUER, jwks_uri: JWKS }));
+      }
+      if (href === JWKS) return Promise.resolve(json({ keys: [publicJwk] }, state.jwksStatus));
+      return Promise.resolve(new Response('not found', { status: 404 }));
+    };
+    return { asked, state, fetch };
+  }
+
+  const verifyWith = (keySource: ReturnType<typeof discoveredKeys>) =>
+    createTokenVerifier({ keys: keySource, issuer: ISSUER, audience: AUDIENCE, subject: OWNER });
+
+  it('discovers the keys on the first token, once', async () => {
+    const server = authorizationServer();
+    const verifyDiscovered = verifyWith(discoveredKeys(ISSUER, server.fetch));
+    expect(server.asked).toEqual([]);
+
+    await expect(verifyDiscovered(await sign({}))).resolves.toBeUndefined();
+    await expect(verifyDiscovered(await sign({}))).resolves.toBeUndefined();
+    expect(server.asked).toEqual([METADATA, JWKS]);
+  });
+
+  it('retries a discovery that failed', async () => {
+    const server = authorizationServer(false);
+    const verifyDiscovered = verifyWith(discoveredKeys(ISSUER, server.fetch));
+    await expect(verifyDiscovered(await sign({}))).rejects.toThrow(
+      `No authorization server metadata found for ${ISSUER}.`,
+    );
+
+    server.state.available = true;
+    await expect(verifyDiscovered(await sign({}))).resolves.toBeUndefined();
+  });
+
+  it('does not reject the token when the key set is broken', async () => {
+    const server = authorizationServer();
+    server.state.jwksStatus = 503;
+    const error = await verifyWith(discoveredKeys(ISSUER, server.fetch))(await sign({})).catch(
+      (failure: unknown) => failure,
+    );
+    expect(error).toBeInstanceOf(errors.JOSEError);
+    expect(error).not.toBeInstanceOf(TokenError);
   });
 });

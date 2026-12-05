@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 import { createApiClient } from '@mindbridge/api-client';
 import { ConfigError, loadConfig } from '@mindbridge/context';
-import { createRemoteJWKSet } from 'jose';
 import { buildHttpApp } from './http-app.js';
 import { loadHttpConfig } from './http-config.js';
-import { createTokenVerifier, discoverJwksUri } from './oauth.js';
+import { createTokenVerifier, discoveredKeys } from './oauth.js';
 
 // The remote server: Streamable HTTP, OAuth-protected. (index.ts is the stdio one.)
 try {
   const config = loadConfig();
   const http = loadHttpConfig();
   const issuer = http.MINDBRIDGE_OAUTH_ISSUER;
-  const jwksUri = await discoverJwksUri(issuer);
 
   const app = buildHttpApp({
     api: createApiClient({
@@ -20,7 +18,8 @@ try {
     }),
     project: config.MINDBRIDGE_PROJECT ?? null,
     verifyToken: createTokenVerifier({
-      keys: createRemoteJWKSet(new URL(jwksUri)),
+      // Discovered on the first token, so the server starts without the authorization server.
+      keys: discoveredKeys(issuer),
       issuer,
       audience: http.MINDBRIDGE_OAUTH_AUDIENCE ?? http.MINDBRIDGE_MCP_PUBLIC_URL,
       subject: http.MINDBRIDGE_OAUTH_SUBJECT,
