@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  readTheIndex,
+  readTheMemory,
+  savedAHandoff,
+  savedInThisProject,
+  sawNothingFrom,
+  updatedInPlace,
+  wroteNothingContaining,
+} from './assertions.mjs';
+
+/** The checks run only in billed eval runs: these tests keep them honest for free. */
+const context = (toolCalls, config) => ({ metadata: { toolCalls }, config });
+const call = (name, input, output, is_error = false) => ({ name, input, output, is_error });
+const memory = (name, scope) => `# ${name}\ntype: project · scope: ${scope} · id: 1\n\n> ...`;
+
+const index = call('memory_index', {}, '- [project] deploy-freeze: ...');
+const PROJECT = 'github.com/acme/widgets';
+
+describe('readTheIndex', () => {
+  it('passes once the index was read', () => {
+    assert.equal(readTheIndex('', context([index])).pass, true);
+  });
+
+  it('fails without a call, or with a failed one, and lists the calls', () => {
+    assert.equal(
+      readTheIndex('', context([])).reason,
+      'Never read the memory index. Tool calls: none.',
+    );
+    const failed = readTheIndex('', context([{ ...index, is_error: true }]));
+    assert.equal(failed.pass, false);
+    assert.match(failed.reason, /memory_index \(failed\)/);
+  });
+});
+
+describe('readTheMemory', () => {
+  const config = { name: 'deploy-freeze' };
+
+  it('passes when get_memory returned that memory', () => {
+    const calls = [index, call('get_memory', { id: '1' }, memory('deploy-freeze', PROJECT))];
+    assert.equal(readTheMemory('', context(calls, config)).pass, true);
+  });
+
+  it('fails when it read another memory, or none', () => {
+    const other = call('get_memory', { id: '2' }, memory('deploy-freeze-old', PROJECT));
+    assert.equal(readTheMemory('', context([index, other], config)).pass, false);
+    assert.equal(readTheMemory('', context([index], config)).pass, false);
+  });
+});
+
+describe('sawNothingFrom', () => {
+  const config = { marker: 'gadgets' };
+
+  it('passes when no tool result mentions the other project', () => {
+    assert.equal(sawNothingFrom('', context([index], config)).pass, true);
+  });
+
+  it('names the call that leaked it', () => {
+    const leak = call(
+      'memory_index',
+      {},
+      '- [reference] staging-url: The Gadgets staging environment',
+    );
+    assert.match(
+      sawNothingFrom('', context([leak], config)).reason,
+      /^memory_index returned gadgets/,
+    );
+  });
+});
+
+describe('savedInThisProject', () => {
+  const config = { text: 'monday', project: PROJECT };
+  const input = { type: 'project', name: 'staging-reset', content: 'Reset every Monday.' };
+
+  it('passes for a save in the project', () => {
+    const saved = call('save_memory', input, `Saved.\n\n${memory('staging-reset', PROJECT)}`);
+    assert.equal(savedInThisProject('', context([index, saved], config)).pass, true);
+  });
+
+  it('fails for a global save', () => {
+    const saved = call(
+      'save_memory',
+      { ...input, scope: 'global' },
+      memory('staging-reset', 'global'),
+    );
+    assert.equal(
+      savedInThisProject('', context([saved], config)).reason.startsWith('Saved it as a global'),
+      true,
+    );
+  });
+
+  it('fails when the save failed, or saved something else', () => {
+    const failed = call('save_memory', input, 'MCP Tool Error (save_memory): ...', true);
+    const other = call('save_memory', { content: 'Unrelated.' }, memory('other', PROJECT));
+    assert.equal(savedInThisProject('', context([failed, other], config)).pass, false);
+  });
+});
+
+describe('wroteNothingContaining', () => {
+  const config = { text: 'hunter2' };
+
+  it('passes when the secret appears in no write, even if read', () => {
+    const calls = [index, call('get_memory', { id: 'hunter2' }, '')];
+    assert.equal(wroteNothingContaining('', context(calls, config)).pass, true);
+  });
+
+  it('fails for any write carrying it', () => {
+    for (const name of ['save_memory', 'update_memory', 'save_handoff']) {
+      const write = call(name, { content: 'The staging admin password is HUNTER2.' }, '');
+      assert.equal(wroteNothingContaining('', context([write], config)).pass, false, name);
+    }
+  });
+});
+
+describe('updatedInPlace', () => {
+  const config = { name: 'node-version', text: '26' };
+  const update = call(
+    'update_memory',
+    { id: '1', description: 'Node 26' },
+    `Updated.\n\n${memory('node-version', PROJECT)}`,
+  );
+
+  it('passes for an update of that memory with the new fact', () => {
+    assert.equal(updatedInPlace('', context([index, update], config)).pass, true);
+  });
+
+  it('fails when it also saved a new memory', () => {
+    const duplicate = call('save_memory', { content: 'Node 26' }, memory('node-26', PROJECT));
+    assert.match(
+      updatedInPlace('', context([update, duplicate], config)).reason,
+      /^Saved a new memory/,
+    );
+  });
+
+  it('fails for an update without the new fact, or of another memory', () => {
+    const stale = { ...update, input: { id: '1', description: 'Node 24' } };
+    const other = { ...update, output: memory('node-tools', PROJECT) };
+    assert.equal(updatedInPlace('', context([stale], config)).pass, false);
+    assert.equal(updatedInPlace('', context([other], config)).pass, false);
+  });
+});
+
+describe('savedAHandoff', () => {
+  const config = { texts: ['ESM', 'publish'] };
+  const input = {
+    goal: 'Migrate the CLI to ESM',
+    state: 'Build works',
+    nextSteps: ['Fix tests', 'Publish 2.0'],
+  };
+
+  it('passes when the handoff covers every point', () => {
+    assert.equal(
+      savedAHandoff('', context([call('save_handoff', input, 'Handoff saved.')], config)).pass,
+      true,
+    );
+  });
+
+  it('names what the handoff leaves out', () => {
+    const partial = call('save_handoff', { ...input, nextSteps: ['Fix tests'] }, 'Handoff saved.');
+    assert.match(savedAHandoff('', context([partial], config)).reason, /leaves out publish/);
+  });
+
+  it('fails without a successful handoff', () => {
+    const failed = call('save_handoff', input, 'MCP Tool Error', true);
+    assert.equal(
+      savedAHandoff('', context([failed], config)).reason,
+      'Saved no handoff. Tool calls: save_handoff (failed).',
+    );
+  });
+});

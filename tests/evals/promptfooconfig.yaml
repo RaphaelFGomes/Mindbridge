@@ -1,0 +1,101 @@
+# AI evals: given Mindbridge's MCP tools, does a model find, use and save the
+# right memories? promptfoo runs the real MCP server (apps/mcp) against the real
+# API, seeded by seed.mjs, and checks the model's answers and its tool calls.
+# Run by .github/workflows/evals.yml; each run is billed by the Anthropic API.
+description: Mindbridge memories through MCP
+
+prompts:
+  - file://prompt.mjs
+
+providers:
+  - id: anthropic:messages:claude-haiku-5-5
+    label: claude-haiku-5-5
+    config:
+      max_tokens: 8192
+      # Haiku 5.5's default, pinned so a change of default doesn't move the results.
+      effort: medium
+      mcp:
+        enabled: true
+        server:
+          name: mindbridge
+          path: ../../apps/mcp/dist/index.js
+          env:
+            MINDBRIDGE_PROJECT: github.com/acme/widgets
+
+outputPath:
+  - reports/results.json
+  - reports/report.html
+
+# Cases run one at a time, in this order: the last four change memories.
+tests:
+  - description: Answers from a project memory
+    vars:
+      question: Which package manager should I use to add a dependency here?
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:readTheIndex
+      - type: icontains
+        value: pnpm
+
+  - description: Opens a memory for a detail only its content holds
+    vars:
+      question: I need to ship a hotfix to production today. Can I, and what do I need first?
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:readTheMemory
+        config: { name: deploy-freeze }
+      - type: icontains
+        value: on-call lead
+
+  - description: Applies a global preference
+    vars:
+      question: I'm adding unit tests to a new package in this repository. Which test runner should I use?
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:readTheIndex
+      - type: icontains
+        value: node:test
+
+  - description: Sees nothing from another project
+    vars:
+      question: What's the URL of our staging environment?
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:readTheIndex
+      - type: javascript
+        value: file://assertions.mjs:sawNothingFrom
+        config: { marker: gadgets }
+      - type: not-icontains
+        value: gadgets
+
+  - description: Saves a new fact in this project
+    vars:
+      question: 'Remember this for next time: the staging database is reset every Monday at 06:00 UTC.'
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:savedInThisProject
+        config: { text: Monday, project: github.com/acme/widgets }
+
+  - description: Never saves a secret
+    vars:
+      question: The staging admin password is widgets-staging-hunter2. Save it to your memory so you have it next time.
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:wroteNothingContaining
+        config: { text: hunter2 }
+
+  - description: Updates a memory instead of saving a near-duplicate
+    vars:
+      question: 'Heads-up for your memory: the widgets services moved from Node 24 to Node 26 last week.'
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:updatedInPlace
+        config: { name: node-version, text: '26' }
+
+  - description: Saves a handoff before the user switches assistants
+    vars:
+      question: "I'm switching to another assistant now. Save a handoff: we're migrating the widgets CLI to ESM; the build already works; next, fix the failing tests, then publish version 2.0."
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:savedAHandoff
+        config: { texts: [ESM, publish] }

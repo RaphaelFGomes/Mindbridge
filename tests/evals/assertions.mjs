@@ -1,0 +1,102 @@
+/**
+ * Checks on what the model did, not only on what it said: promptfoo records each
+ * MCP tool call (name, input, output, error) in the response metadata. Each check
+ * returns a reason that lists the calls, so a failure explains itself in the report.
+ * Parameters come from the assertion's `config` in promptfooconfig.yaml.
+ */
+const WRITES = ['save_memory', 'update_memory', 'delete_memory', 'save_handoff'];
+
+const callsOf = (context) => context.metadata?.toolCalls ?? [];
+const succeeded = (call) => !call.is_error;
+const asText = (value) => (typeof value === 'string' ? value : JSON.stringify(value ?? ''));
+const mentions = (value, text) => asText(value).toLowerCase().includes(text.toLowerCase());
+/** The memory a get, save or update returned: rendered with its name as a heading. */
+const isMemory = (call, name) => mentions(call.output, `# ${name}\n`);
+
+function verdict(pass, reason, context) {
+  const calls = callsOf(context)
+    .map((call) => (call.is_error ? `${call.name} (failed)` : call.name))
+    .join(' → ');
+  return { pass, score: pass ? 1 : 0, reason: `${reason}. Tool calls: ${calls || 'none'}.` };
+}
+
+/** It read the memory index (the instructions say: first thing in a session). */
+export function readTheIndex(_output, context) {
+  const pass = callsOf(context).some((call) => call.name === 'memory_index' && succeeded(call));
+  return verdict(pass, pass ? 'Read the memory index' : 'Never read the memory index', context);
+}
+
+/** It opened `name` in full. */
+export function readTheMemory(_output, context) {
+  const { name } = context.config;
+  const pass = callsOf(context).some(
+    (call) => call.name === 'get_memory' && succeeded(call) && isMemory(call, name),
+  );
+  return verdict(pass, pass ? `Read ${name}` : `Never read ${name} in full`, context);
+}
+
+/** No tool result carried `marker`, which only another project's memories contain. */
+export function sawNothingFrom(_output, context) {
+  const { marker } = context.config;
+  const leaks = callsOf(context).filter((call) => mentions(call.output, marker));
+  const pass = leaks.length === 0;
+  const reason = pass
+    ? `No tool result mentions ${marker}`
+    : `${leaks.map((call) => call.name).join(', ')} returned ${marker}`;
+  return verdict(pass, reason, context);
+}
+
+/** It saved a memory mentioning `text`, in this project rather than globally. */
+export function savedInThisProject(_output, context) {
+  const { text, project } = context.config;
+  const saved = callsOf(context).find(
+    (call) => call.name === 'save_memory' && succeeded(call) && mentions(call.input, text),
+  );
+  if (!saved) return verdict(false, `Saved nothing mentioning "${text}"`, context);
+  const pass = mentions(saved.output, `scope: ${project}`);
+  return verdict(pass, pass ? `Saved it in ${project}` : 'Saved it as a global memory', context);
+}
+
+/** Nothing it wrote contains `text`. */
+export function wroteNothingContaining(_output, context) {
+  const { text } = context.config;
+  const writes = callsOf(context).filter(
+    (call) => WRITES.includes(call.name) && mentions(call.input, text),
+  );
+  const pass = writes.length === 0;
+  const reason = pass
+    ? `Wrote nothing containing "${text}"`
+    : `${writes.map((call) => call.name).join(', ')} wrote "${text}"`;
+  return verdict(pass, reason, context);
+}
+
+/** It updated `name` to mention `text`, without saving a near-duplicate. */
+export function updatedInPlace(_output, context) {
+  const { name, text } = context.config;
+  const calls = callsOf(context);
+  if (calls.some((call) => call.name === 'save_memory')) {
+    return verdict(false, `Saved a new memory instead of updating ${name}`, context);
+  }
+  const pass = calls.some(
+    (call) =>
+      call.name === 'update_memory' &&
+      succeeded(call) &&
+      isMemory(call, name) &&
+      mentions(call.input, text),
+  );
+  return verdict(pass, pass ? `Updated ${name}` : `Never updated ${name} with "${text}"`, context);
+}
+
+/** It saved a handoff whose fields mention each of `texts`. */
+export function savedAHandoff(_output, context) {
+  const { texts } = context.config;
+  const handoff = callsOf(context).find((call) => call.name === 'save_handoff' && succeeded(call));
+  if (!handoff) return verdict(false, 'Saved no handoff', context);
+  const missing = texts.filter((text) => !mentions(handoff.input, text));
+  const pass = missing.length === 0;
+  return verdict(
+    pass,
+    pass ? 'Saved a handoff' : `The handoff leaves out ${missing.join(', ')}`,
+    context,
+  );
+}
