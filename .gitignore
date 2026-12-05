@@ -41,8 +41,9 @@ pnpm-debug.log*
 # Playwright sessions (contain API keys)
 .auth/
 
-# Security scan reports
+# Security scan reports and inputs
 *.sarif
+trivy-input/
 
 # Stryker sandboxes
 .stryker-tmp/

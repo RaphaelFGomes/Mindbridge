@@ -102,6 +102,17 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give Trivy the workspace lockfile
+        # pnpm 12 writes two YAML documents to pnpm-lock.yaml: pnpm's own binaries,
+        # then the workspace's dependencies. Trivy reads the first one only, so it
+        # scanned pnpm and nothing else (found 2026-12-05: a CRITICAL cross-spawn
+        # passed here while the image scan caught it). Scan a copy of the second.
+        run: |
+          mkdir -p trivy-input
+          awk '/^---$/ { n++; next } n == 2' pnpm-lock.yaml > trivy-input/pnpm-lock.yaml
+          # Fail loudly if the format changes again, rather than scanning nothing.
+          grep -q '^  fastify@' trivy-input/pnpm-lock.yaml
+          echo "$(grep -c '^  [@a-z][^ ]*@[0-9]' trivy-input/pnpm-lock.yaml) locked packages to scan"
       - name: Scan the lockfile and config
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -114,6 +125,11 @@ jobs:
           format: sarif
           output: trivy.sarif
           exit-code: '1'
+      - name: List findings
+        if: ${{ !cancelled() && hashFiles('trivy.sarif') != '' }}
+        run: |
+          echo "$(jq '[.runs[].results[]] | length' trivy.sarif) finding(s)"
+          jq -r '.runs[].results[] | .message.text | gsub("\n"; " · ")' trivy.sarif
       - name: Upload findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

@@ -298,7 +298,10 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
 - **Security scans** (`.github/workflows/security.yml`): CodeQL (JS/TS +
   Actions, security-extended), Semgrep, gitleaks over the full history (with a
   rule for `mb_` keys) and Trivy upload SARIF to the Security tab and fail on
-  findings. Run on push, PRs and weekly. No tool may open issues or comment on
+  findings. Run on push, PRs and weekly. pnpm 12 writes two YAML documents
+  to `pnpm-lock.yaml` (pnpm's own binaries, then the workspace) and Trivy reads
+  only the first, so the job scans a copy of the second (`trivy-input/`) and
+  fails if it holds no packages. No tool may open issues or comment on
   PRs (use CLIs, not bot-style actions). Dependabot PRs scan but skip the
   upload (read-only token). Triage findings: fix, or suppress with a reason.
 - **DAST:** the `dast` job runs OWASP ZAP against the running apps: a
@@ -523,6 +526,13 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   API, every bad token refused, foreign origins refused) and its image
   (compose `mcp` profile; the `containers` job smoke-tests it and scans it with
   Trivy). Discovery of the authorization server's keys is now lazy.
+- 2026-12-05: the Trivy image scan of the new MCP image found cross-spawn
+  7.0.6 (CVE-2026-137199 CRITICAL, CVE-2026-137198 HIGH; fixed in 7.1.0),
+  brought in by `@modelcontextprotocol/sdk` (its stdio _client_, which the
+  server never loads). The lockfile scan had passed: it only ever read pnpm's
+  own document of the two-document lockfile. Fixed in `security.yml`; the
+  cross-spawn update waits for 7.1.0 to clear the 7-day release age
+  (2026-12-05 18:49 UTC).
 - **Next steps (deploy):**
   1. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
      smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
