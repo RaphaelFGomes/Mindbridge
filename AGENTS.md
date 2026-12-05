@@ -197,11 +197,19 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   `MINDBRIDGE_OAUTH_SUBJECT`** (the owner, even if others can sign in at the
   provider) and the optional scope (`403 insufficient_scope`). The JWKS comes
   from the issuer's metadata (RFC 8414, then OIDC discovery; the metadata must
-  name the same issuer). A request with an `Origin` not in
+  name the same issuer), discovered on the first token rather than at startup
+  (the server boots while the authorization server is unreachable; a failed
+  discovery is retried). Only token problems become 401s: an unreachable or
+  broken JWKS is the server's failure (500, logged). A request with an `Origin` not in
   `MINDBRIDGE_MCP_ALLOWED_ORIGINS` gets 403 (DNS rebinding). It calls the API
   with its own API key (`MINDBRIDGE_API_KEY`); remote clients have no git
   repository, so the project is `MINDBRIDGE_PROJECT` or none. Unit tests drive
-  it with the real MCP client through `fastify.inject` (no sockets).
+  it with the real MCP client through `fastify.inject` (no sockets);
+  `tests/api/specs/mcp-http.spec.ts` runs the built server against the real
+  API with a fake authorization server (`support/remote-mcp.ts`: RFC 8414
+  metadata, a JWKS, tokens it signs or forges), one per worker on port
+  4310 + parallel index. Its image (`apps/mcp/Dockerfile`) is in the compose
+  `mcp` profile, since it needs a key created in the API container first.
 - **CLI:** `main(argv, io)` never calls `process.exit` and gets env, cwd,
   stdio, stdin, confirmation and `fetch` injected, so unit tests run it
   in-process against `test/fake-api.ts`; `tests/api/specs/cli.spec.ts` runs
@@ -510,11 +518,13 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   "Wildcard Directive"): `worker-src` was undefined, so it fell back to
   `script-src` (nonce + `'strict-dynamic'`). The app runs no workers: the CSP
   now sets `worker-src 'none'`. Exactly what pinning ZAP to `stable` is for.
+- 2026-12-04: v1.0 increment 6b-2 — the remote MCP server end to end (the
+  discovery chain a client follows, the owner's token saving through the real
+  API, every bad token refused, foreign origins refused) and its image
+  (compose `mcp` profile; the `containers` job smoke-tests it and scans it with
+  Trivy). Discovery of the authorization server's keys is now lazy.
 - **Next steps (deploy):**
-  1. 6b-2: end-to-end tests of `dist/http.js` against the real API with a
-     fake authorization server (discovery + JWKS + minted tokens); an MCP
-     image in `docker-compose.stack.yml` and the `containers` job.
-  2. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
+  1. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
      smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
 
 ## Working rules
