@@ -6,6 +6,8 @@ allowBuilds:
   cpu-features: false
   esbuild: false
   protobufjs: false
+  # Install-time analytics pulled in by @pact-foundation/pact: never run it.
+  '@scarf/scarf': false
   ssh2: false
 peerDependencyRules:
   allowedVersions:

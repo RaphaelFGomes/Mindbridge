@@ -16,13 +16,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --project unit --project integration",
     "test:watch": "vitest --project unit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env --import tsx src/scripts/migrate.ts",
     "keys": "node --env-file-if-exists=.env --import tsx src/scripts/keys.ts",
     "openapi:export": "node --import tsx src/scripts/export-openapi.ts",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:contract": "vitest run --project contract"
   },
   "dependencies": {
     "@fastify/swagger": "^9.9.5",
@@ -35,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "^17.1.4",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
