@@ -9,6 +9,11 @@ import {
 import { test as base, type APIRequestContext } from '@playwright/test';
 import { loadContract, type Contract } from './support/contract.js';
 import { MemoriesClient, type NewMemory } from './support/memories-client.js';
+import {
+  startAuthorizationServer,
+  startRemoteMcp,
+  type AuthorizationServer,
+} from './support/remote-mcp.js';
 
 /** The built MCP server binary, run exactly as an assistant would spawn it. */
 const MCP_SERVER = fileURLToPath(new URL('../../apps/mcp/dist/index.js', import.meta.url));
@@ -44,8 +49,20 @@ const testRunKey = () => {
   return key;
 };
 
+export interface RemoteMcp {
+  /** The MCP endpoint, also the audience its tokens need. */
+  url: string;
+  issuer: string;
+  /** MINDBRIDGE_PROJECT of this server: remote clients have no git repository. */
+  project: string;
+  /** Mints tokens at the fake authorization server: the owner's, for this server, by default. */
+  token: AuthorizationServer['token'];
+}
+
 interface WorkerFixtures {
   contract: Contract;
+  /** The built remote MCP server (HTTP + OAuth), with a fake authorization server; one per worker. */
+  remoteMcp: RemoteMcp;
 }
 
 interface TestFixtures {
@@ -70,6 +87,32 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       });
       await use(await loadContract(request));
       await request.dispose();
+    },
+    { scope: 'worker' },
+  ],
+
+  remoteMcp: [
+    // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructuring pattern here.
+    async ({}, use, workerInfo) => {
+      const authorizationServer = await startAuthorizationServer();
+      const project = `github.com/api-tests/remote-mcp-${randomUUID()}`;
+      const server = await startRemoteMcp({
+        apiUrl: workerInfo.project.use.baseURL ?? '',
+        apiKey: testRunKey(),
+        issuer: authorizationServer.issuer,
+        port: 4310 + workerInfo.parallelIndex,
+        project,
+      });
+      await use({
+        url: server.url,
+        issuer: authorizationServer.issuer,
+        project,
+        // Tokens for this server's resource unless a test says otherwise.
+        token: (claims, options) =>
+          authorizationServer.token({ aud: server.url, ...claims }, options),
+      });
+      await server.stop();
+      await authorizationServer.close();
     },
     { scope: 'worker' },
   ],

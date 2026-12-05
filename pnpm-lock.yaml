@@ -471,6 +471,9 @@ importers:
       ajv-formats:
         specifier: ^3.0.1
         version: 3.0.1(ajv@8.20.0)
+      jose:
+        specifier: ^6.2.18
+        version: 6.2.18
 
   tests/e2e:
     devDependencies:
