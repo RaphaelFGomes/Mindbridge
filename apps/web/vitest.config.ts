@@ -16,7 +16,13 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/lib/**/*.ts'],
       // Server-only glue (cookies, API wiring): exercised end to end.
-      exclude: ['src/lib/**/*.test.ts', 'src/lib/session.ts', 'src/lib/api.ts'],
+      exclude: [
+        'src/lib/**/*.test.ts',
+        // Consumer contracts: run by test:pact, verified by the API.
+        'src/lib/**/*.pact.ts',
+        'src/lib/session.ts',
+        'src/lib/api.ts',
+      ],
       reporter: [
         'text',
         'html',

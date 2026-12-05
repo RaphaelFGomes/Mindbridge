@@ -62,7 +62,11 @@
       "cache": false
     },
     "test:contract": {
-      "dependsOn": ["mindbridge-cli#test:pact"],
+      "dependsOn": [
+        "mindbridge-cli#test:pact",
+        "@mindbridge/mcp#test:pact",
+        "@mindbridge/web#test:pact"
+      ],
       "cache": false,
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
     }

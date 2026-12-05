@@ -15,6 +15,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',
+        // Consumer contracts: run by test:pact, verified by the API.
+        'src/**/*.pact.ts',
         'src/generated/**',
         // Process entry points: exercised end to end by tests/api (stdio and HTTP).
         'src/index.ts',
