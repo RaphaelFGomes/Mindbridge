@@ -179,8 +179,10 @@ jobs:
       security-events: write # image findings go to the Security tab
     env:
       COMPOSE_FILE: docker-compose.stack.yml
+      COMPOSE_PROFILES: mcp # build the MCP image too
       API_URL: http://127.0.0.1:4100
       WEB_URL: http://127.0.0.1:3100
+      MCP_URL: http://127.0.0.1:4200
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the images
@@ -196,6 +198,21 @@ jobs:
           key="$(docker compose exec -T api node dist/scripts/keys.js create --name ci-containers --quiet)"
           echo "::add-mask::$key"
           echo "MINDBRIDGE_API_KEY=$key" >> "$GITHUB_ENV"
+      - name: Start the remote MCP image, with its own key
+        run: |
+          key="$(docker compose exec -T api node dist/scripts/keys.js create --name ci-containers-mcp --quiet)"
+          echo "::add-mask::$key"
+          MINDBRIDGE_MCP_API_KEY="$key" docker compose up --detach mcp
+          curl --silent --show-error --fail --retry 30 --retry-all-errors --retry-delay 2 "$MCP_URL/health"
+      - name: The MCP image publishes its resource metadata and challenges tokenless calls
+        run: |
+          curl --silent --show-error --fail "$MCP_URL/.well-known/oauth-protected-resource/mcp" \
+            | jq -e '.resource == "http://127.0.0.1:4200/mcp" and (.authorization_servers | length) == 1'
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --dump-header headers.txt \
+            --header 'content-type: application/json' --data '{}' "$MCP_URL/mcp")"
+          cat headers.txt
+          [ "$status" = 401 ]
+          grep -qi '^www-authenticate: Bearer resource_metadata="http://127.0.0.1:4200/.well-known/oauth-protected-resource/mcp"' headers.txt
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -234,10 +251,22 @@ jobs:
           format: sarif
           output: trivy-web-image.sarif
           exit-code: '1'
+      - name: Scan the MCP image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: mindbridge-mcp:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-mcp-image.sarif
+          exit-code: '1'
       - name: List image findings
         if: ${{ !cancelled() }}
         run: |
-          for sarif in trivy-api-image.sarif trivy-web-image.sarif; do
+          for sarif in trivy-api-image.sarif trivy-web-image.sarif trivy-mcp-image.sarif; do
             [ -f "$sarif" ] || continue
             echo "== $sarif: $(jq '[.runs[].results[]] | length' "$sarif") finding(s)"
             jq -r '.runs[].results[] | .message.text | gsub("\n"; " · ")' "$sarif"
@@ -254,6 +283,12 @@ jobs:
         with:
           sarif_file: trivy-web-image.sarif
           category: trivy-web-image
+      - name: Upload MCP image findings
+        if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-mcp-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-mcp-image.sarif
+          category: trivy-mcp-image
       - name: Container logs
         if: ${{ failure() }}
         run: docker compose logs

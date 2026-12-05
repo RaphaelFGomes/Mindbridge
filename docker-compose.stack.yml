@@ -5,6 +5,12 @@
 #   docker compose -f docker-compose.stack.yml up --build --detach
 #   docker compose -f docker-compose.stack.yml exec api node dist/scripts/keys.js create --name web
 #   open http://127.0.0.1:3100
+#
+# The remote MCP server needs its own API key, so it sits in the "mcp" profile:
+#   key="$(docker compose -f docker-compose.stack.yml exec -T api node dist/scripts/keys.js create --name mcp --quiet)"
+#   MINDBRIDGE_MCP_API_KEY="$key" docker compose -f docker-compose.stack.yml --profile mcp up --build --detach mcp
+#   curl http://127.0.0.1:4200/.well-known/oauth-protected-resource/mcp
+#
 #   docker compose -f docker-compose.stack.yml down --volumes
 name: mindbridge-stack
 
@@ -57,6 +63,26 @@ services:
       MINDBRIDGE_API_URL: http://api:4000
     ports:
       - '127.0.0.1:${STACK_WEB_PORT:-3100}:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mcp:
+    image: mindbridge-mcp
+    profiles: [mcp]
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    environment:
+      MINDBRIDGE_API_URL: http://api:4000
+      MINDBRIDGE_API_KEY: ${MINDBRIDGE_MCP_API_KEY:-}
+      MINDBRIDGE_MCP_PUBLIC_URL: http://127.0.0.1:${STACK_MCP_PORT:-4200}/mcp
+      # Placeholders until a real authorization server is configured: keys are
+      # discovered on the first token, so the server starts without one.
+      MINDBRIDGE_OAUTH_ISSUER: ${MINDBRIDGE_OAUTH_ISSUER:-https://auth.example.com}
+      MINDBRIDGE_OAUTH_SUBJECT: ${MINDBRIDGE_OAUTH_SUBJECT:-owner}
+    ports:
+      - '127.0.0.1:${STACK_MCP_PORT:-4200}:4200'
     depends_on:
       api:
         condition: service_healthy
