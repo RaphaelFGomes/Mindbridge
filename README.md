@@ -172,6 +172,12 @@ claude mcp add --transport stdio mindbridge --scope user \
 ```
 
 Other MCP clients (Cursor, Gemini CLI...) take the same command and environment.
+
+**Remote clients (ChatGPT).** `dist/http.js` serves the same tools over
+Streamable HTTP as an OAuth resource server: an authorization server (Auth0,
+for instance) signs you in, and only your tokens get through. Setup, provider
+checks and settings: [docs/remote-mcp.md](docs/remote-mcp.md). Deployment is
+part of v1.0.
 If a client does not start the server in your repository, set `MINDBRIDGE_PROJECT`
 (e.g. `github.com/acme/widgets`).
 

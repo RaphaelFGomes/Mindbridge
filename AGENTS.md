@@ -102,6 +102,7 @@ apps/mcp/                 MCP server, a client of the REST API: stdio (index.ts)
   src/server.ts           tools: memory_index, get/save/update/delete_memory, save_handoff
   src/http-app.ts         remote server: OAuth resource server, stateless, Origin checks
   src/oauth.ts            JWT access-token checks (jose) and authorization server discovery
+  src/check-issuer.ts     can a provider serve remote clients? (`pnpm --filter @mindbridge/mcp check:issuer <issuer>`)
 apps/cli/                 CLI (`mindbridge`), a client of the REST API; bundled by tsdown
   src/main.ts             commands; `main(argv, io)` returns the exit code (testable in-process)
   src/index.ts            process glue: argv, stdio, TTY confirmation
@@ -122,6 +123,7 @@ tests/e2e/                Browser E2E (Playwright): flows, axe-core, no-JavaScri
   support/contract.ts     OpenAPI oracle: every response checked against /openapi.json
   fixtures.ts             per-test unique project key + auto-cleanup
 tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak daily
+docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks, Auth0 setup, settings
   lib/workload.ts         read/write mix, seeded per-run project, cleanup
   lib/thresholds.ts       the latency and error budgets that fail the run
 ```
@@ -201,7 +203,9 @@ tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak dai
   (the server boots while the authorization server is unreachable; a failed
   discovery is retried). Only token problems become 401s: an unreachable or
   broken JWKS is the server's failure (500, logged). A request with an `Origin` not in
-  `MINDBRIDGE_MCP_ALLOWED_ORIGINS` gets 403 (DNS rebinding). It calls the API
+  `MINDBRIDGE_MCP_ALLOWED_ORIGINS` gets 403 (DNS rebinding); an allowed one
+  gets CORS headers (on the raw response, so the transport's replies carry
+  them) and its `OPTIONS` preflight answered. It calls the API
   with its own API key (`MINDBRIDGE_API_KEY`); remote clients have no git
   repository, so the project is `MINDBRIDGE_PROJECT` or none. Unit tests drive
   it with the real MCP client through `fastify.inject` (no sockets);
@@ -533,8 +537,19 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   own document of the two-document lockfile. Fixed in `security.yml`; the
   cross-spawn update waits for 7.1.0 to clear the 7-day release age
   (2026-12-05 18:49 UTC).
+- **6c findings (2026-12-05):** OpenAI's own authenticated MCP example for
+  ChatGPT (`openai/openai-apps-sdk-examples`, `authenticated_server_python`)
+  uses Auth0 with Dynamic Client Registration enabled, an API whose identifier
+  is the MCP URL, that API as the tenant's default audience (else Auth0 issues
+  opaque tokens) and a social connection promoted to domain level. So ChatGPT
+  registers through DCR, and Auth0 is the documented path; the owner still
+  checks its free plan. `check:issuer` verifies any provider's metadata (PKCE
+  S256, DCR or CIMD, JWKS, endpoints). The example also enables CORS: allowed
+  origins now get CORS headers. Setup steps in `docs/remote-mcp.md`.
 - **Next steps (deploy):**
-  1. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
+  1. cross-spawn → 7.1.0 once it clears the 7-day release age
+     (2026-12-05 18:49 UTC): `pnpm update cross-spawn --recursive --depth Infinity`.
+  2. 6c: the managed OAuth provider; 6d: hosting + owner-triggered deploy +
      smoke and ZAP against the deployed instance; 6e: connect ChatGPT.
 
 ## Working rules
