@@ -19,6 +19,7 @@ export default defineConfig({
         // Process entry points: exercised end to end by tests/api (stdio and HTTP).
         'src/index.ts',
         'src/http.ts',
+        'src/check-issuer-main.ts',
       ],
       reporter: [
         'text',

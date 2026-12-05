@@ -124,11 +124,21 @@ export function metadataUrls(issuer: string): URL[] {
 
 export type Fetch = (url: string | URL, init?: RequestInit) => Promise<Response>;
 
-/** The authorization server's JWKS URL, from its metadata. */
-export async function discoverJwksUri(
+export interface DiscoveredMetadata {
+  /** Where it was found. */
+  url: URL;
+  metadata: Record<string, unknown>;
+}
+
+/**
+ * The authorization server's metadata (RFC 8414, then OpenID Connect
+ * Discovery), from the first location that answers. Metadata naming another
+ * issuer is refused (RFC 8414 §3.3).
+ */
+export async function discoverMetadata(
   issuer: string,
   fetch: Fetch = globalThis.fetch,
-): Promise<string> {
+): Promise<DiscoveredMetadata> {
   for (const url of metadataUrls(issuer)) {
     let response: Response;
     try {
@@ -137,19 +147,27 @@ export async function discoverJwksUri(
       continue; // unreachable: try the next location
     }
     if (!response.ok) continue;
-    const metadata = (await response.json()) as { issuer?: unknown; jwks_uri?: unknown };
-    // RFC 8414 §3.3: metadata naming another issuer must not be used.
+    const metadata = (await response.json()) as Record<string, unknown>;
     if (metadata.issuer !== issuer) {
       throw new Error(
         `The metadata at ${url.href} is for issuer ${String(metadata.issuer)}, not ${issuer}.`,
       );
     }
-    if (typeof metadata.jwks_uri !== 'string') {
-      throw new Error(`The metadata at ${url.href} has no jwks_uri.`);
-    }
-    return metadata.jwks_uri;
+    return { url, metadata };
   }
   throw new Error(`No authorization server metadata found for ${issuer}.`);
+}
+
+/** The authorization server's JWKS URL, from its metadata. */
+export async function discoverJwksUri(
+  issuer: string,
+  fetch: Fetch = globalThis.fetch,
+): Promise<string> {
+  const { url, metadata } = await discoverMetadata(issuer, fetch);
+  if (typeof metadata.jwks_uri !== 'string') {
+    throw new Error(`The metadata at ${url.href} has no jwks_uri.`);
+  }
+  return metadata.jwks_uri;
 }
 
 /**

@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
-    "start:http": "node dist/http.js"
+    "start:http": "node dist/http.js",
+    "check:issuer": "node dist/check-issuer-main.js"
   },
   "dependencies": {
     "@mindbridge/api-client": "workspace:*",
