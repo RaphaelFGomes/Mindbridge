@@ -41,6 +41,9 @@ pnpm-debug.log*
 # Playwright sessions (contain API keys)
 .auth/
 
+# Pact contracts (written by the consumers, verified by the API on every run)
+pacts/
+
 # Security scan reports and inputs
 *.sarif
 trivy-input/

@@ -56,6 +56,15 @@
       "dependsOn": ["^build"],
       "cache": false,
       "outputs": ["reports/mutation/**"]
+    },
+    "test:pact": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "test:contract": {
+      "dependsOn": ["mindbridge-cli#test:pact"],
+      "cache": false,
+      "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
     }
   }
 }

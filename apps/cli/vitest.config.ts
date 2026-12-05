@@ -14,6 +14,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: [
+        // Consumer contracts: run by test:pact, verified by the API.
+        'src/**/*.pact.ts',
         'src/**/*.test.ts',
         'src/generated/**',
         // Process glue (argv, stdio, TTY): exercised end-to-end by tests/api.
