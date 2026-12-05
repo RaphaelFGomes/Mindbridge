@@ -70,12 +70,32 @@ export function buildHttpApp(options: HttpAppOptions): FastifyInstance {
   });
 
   // DNS rebinding: a web page on another origin must not reach the server.
+  // Allowed origins (browser clients such as the MCP Inspector) get CORS headers,
+  // set on the raw response so the transport's own responses carry them too.
   app.addHook('onRequest', async (request, reply) => {
     const { origin } = request.headers;
-    if (origin !== undefined && !options.allowedOrigins.includes(origin)) {
+    if (origin === undefined) return;
+    if (!options.allowedOrigins.includes(origin)) {
       await reply.code(403).send(rpcError(-32000, `Origin ${origin} is not allowed.`));
+      return;
     }
+    reply.raw.setHeader('access-control-allow-origin', origin);
+    reply.raw.setHeader('vary', 'Origin');
+    reply.raw.setHeader('access-control-expose-headers', 'WWW-Authenticate, Mcp-Protocol-Version');
   });
+
+  // CORS preflight.
+  app.options('*', (_request, reply) =>
+    reply
+      .code(204)
+      .header('access-control-allow-methods', 'GET, POST, OPTIONS')
+      .header(
+        'access-control-allow-headers',
+        'Authorization, Content-Type, Accept, Mcp-Protocol-Version',
+      )
+      .header('access-control-max-age', '600')
+      .send(),
+  );
 
   app.addHook('onSend', async (_request, reply) => {
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff');

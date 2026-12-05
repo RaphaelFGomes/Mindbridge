@@ -229,6 +229,71 @@ describe('transport rules', () => {
     expect(allowed.json()).toEqual({ status: 'ok' });
   });
 
+  it('answers allowed browser origins with CORS headers, the transport included', async () => {
+    const { app } = build();
+    const origin = 'https://inspector.example.com';
+    const cors = {
+      'access-control-allow-origin': origin,
+      vary: 'Origin',
+      'access-control-expose-headers': 'WWW-Authenticate, Mcp-Protocol-Version',
+    };
+
+    const metadata = await app.inject({
+      url: '/.well-known/oauth-protected-resource/mcp',
+      headers: { origin },
+    });
+    expect(metadata.headers).toMatchObject(cors);
+
+    const challenge = await post(app, { origin });
+    expect(challenge.statusCode).toBe(401);
+    expect(challenge.headers).toMatchObject(cors);
+
+    const call = await post(
+      app,
+      { origin, authorization: 'Bearer owner', accept: 'application/json, text/event-stream' },
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-11-25',
+          capabilities: {},
+          clientInfo: { name: 'web', version: '0' },
+        },
+      },
+    );
+    expect(call.statusCode).toBe(200);
+    expect(call.headers).toMatchObject(cors);
+
+    const anonymous = await app.inject({ url: '/health' });
+    expect(anonymous.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('answers the CORS preflight of an allowed origin, and refuses others', async () => {
+    const { app } = build();
+    const preflight = await app.inject({
+      method: 'OPTIONS',
+      url: '/mcp',
+      headers: { origin: 'https://inspector.example.com', 'access-control-request-method': 'POST' },
+    });
+    expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers).toMatchObject({
+      'access-control-allow-origin': 'https://inspector.example.com',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'Authorization, Content-Type, Accept, Mcp-Protocol-Version',
+      'access-control-max-age': '600',
+    });
+    expect(preflight.body).toBe('');
+
+    const stranger = await app.inject({
+      method: 'OPTIONS',
+      url: '/mcp',
+      headers: { origin: 'https://evil.example.com', 'access-control-request-method': 'POST' },
+    });
+    expect(stranger.statusCode).toBe(403);
+    expect(stranger.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   it('is stateless: POST only', async () => {
     const { app } = build();
     for (const method of ['GET', 'DELETE'] as const) {
