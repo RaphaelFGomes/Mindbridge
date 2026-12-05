@@ -1,0 +1,22 @@
+{
+  "name": "@mindbridge/evals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AI evals (promptfoo): given the Mindbridge MCP tools, does a model find, use and save the right memories?",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test assertions.test.mjs",
+    "seed": "node seed.mjs",
+    "eval": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 promptfoo eval --no-cache --no-share --no-progress-bar --max-concurrency 1",
+    "summary": "node summary.mjs reports/results.json"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "promptfoo": "0.126.0"
+  }
+}

@@ -2,6 +2,8 @@ packages:
   - apps/*
   - packages/*
   - tests/*
+  # AI evals bring promptfoo's ~350 packages: their own lockfile, installed only by evals.yml.
+  - '!tests/evals'
 allowBuilds:
   cpu-features: false
   esbuild: false

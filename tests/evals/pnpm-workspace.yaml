@@ -1,0 +1,34 @@
+# Its own root, outside the main workspace: promptfoo and its dependencies are
+# installed only by the evals workflow, never by the product's jobs.
+# Same supply-chain settings as the repository root.
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+allowBuilds:
+  esbuild: false
+  protobufjs: false
+# promptfoo's optional dependencies serve other providers and file formats
+# (AWS, Azure, Google, images, PDFs, spreadsheets). Only the MCP SDK is needed,
+# and it is a direct dependency here.
+ignoredOptionalDependencies:
+  - '@aws/bedrock-token-generator'
+  - '@aws-sdk/client-bedrock-agent-runtime'
+  - '@aws-sdk/client-bedrock-runtime'
+  - '@aws-sdk/client-s3'
+  - '@aws-sdk/client-sagemaker-runtime'
+  - '@aws-sdk/credential-provider-sso'
+  - '@azure-rest/core-client'
+  - '@azure/identity'
+  - '@azure/msal-node'
+  - '@azure/storage-blob'
+  - '@fal-ai/client'
+  - '@modelcontextprotocol/server-filesystem'
+  - '@opencode-ai/sdk'
+  - '@smithy/node-http-handler'
+  - google-auth-library
+  - hono
+  - natural
+  - node-sql-parser
+  - pdf-parse
+  - read-excel-file
+  - sharp
