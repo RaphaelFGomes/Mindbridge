@@ -13,6 +13,6 @@
     "soak": "mkdir -p reports && k6 run scenarios/soak.ts"
   },
   "devDependencies": {
-    "@types/k6": "^2.3.1"
+    "@types/k6": "^2.4.1"
   }
 }
