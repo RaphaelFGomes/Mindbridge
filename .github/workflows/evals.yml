@@ -103,12 +103,15 @@ jobs:
       - name: Seed the memories the cases ask about
         run: pnpm --dir tests/evals seed
       - name: Run the evals
+        # Below the job's limit: a stuck run fails this step and still leaves the
+        # summary and the reports, instead of cancelling the job.
+        timeout-minutes: 45
         run: pnpm --dir tests/evals eval
       - name: Summary
         if: ${{ !cancelled() && hashFiles('tests/evals/reports/results.json') != '' }}
         run: node tests/evals/summary.mjs tests/evals/reports/results.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the reports
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-evals

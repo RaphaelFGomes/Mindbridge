@@ -19,8 +19,9 @@ providers:
       apiKey: ollama # a placeholder: a local Ollama server checks no key
       max_tokens: 2048
       temperature: 0
-      # Reasoning before every answer takes minutes per turn on a CPU-only runner.
-      thinking: { type: disabled }
+      # Streamed, so headers come at once: Node's fetch gives up on a response
+      # whose headers take 5 minutes, which a long answer on a CPU can.
+      stream: true
       mcp:
         enabled: true
         server:
@@ -28,6 +29,13 @@ providers:
           path: ../../apps/mcp/dist/index.js
           env:
             MINDBRIDGE_PROJECT: github.com/acme/widgets
+
+defaultTest:
+  vars:
+    # Qwen3's switch to answer without reasoning first (minutes per turn on a
+    # CPU). `thinking: { type: disabled }` through Ollama's Anthropic API didn't
+    # stop it.
+    systemSuffix: /no_think
 
 outputPath:
   - reports/results.json

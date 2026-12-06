@@ -33,6 +33,7 @@ async function serverInstructions() {
   return instructions;
 }
 
+/** `vars.systemSuffix`: a model-specific switch, set in promptfooconfig.yaml. */
 export default async function prompt({ vars }) {
   return [
     {
@@ -44,6 +45,7 @@ export default async function prompt({ vars }) {
         '',
         '## mindbridge',
         await serverInstructions(),
+        ...(vars.systemSuffix ? ['', vars.systemSuffix] : []),
       ].join('\n'),
     },
     { role: 'user', content: vars.question },
