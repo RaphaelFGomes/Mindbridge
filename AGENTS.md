@@ -384,15 +384,19 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   `ignoredOptionalDependencies` for promptfoo's other providers): promptfoo's
   ~350 packages stay out of every other job. Its `.mjs` files are linted
   untyped (the workspace doesn't install their dependencies). The model is
-  `qwen3:4b-instruct-2507-q4_K_M` (Apache-2.0) on Ollama, a service container
-  of `evals.yml`: free, no account, no key. The instruct variant, because
-  plain `qwen3:4b` is the thinking one since the 2507 split and reasons
-  whatever `think: false` or `/no_think` say (ollama/ollama#12917). Ollama
-  0.40's Qwen templates print tool definitions as Go struct dumps, not JSON
-  (ollama/ollama#19529, open): `evals.yml` copies the model to
-  `mindbridge-eval` with `{{ json .Function }}` in its template, then checks
-  with a probe tool (`_debug_render_only`) that the model reads JSON; the run
-  stops if not. Provider `anthropic:messages:mindbridge-eval` with
+  `qwen2.5:7b` (Apache-2.0, no reasoning step) on Ollama, a service container
+  of `evals.yml`: free, no account, no key. Smaller ones fell short: plain
+  `qwen3:4b` is Qwen3's thinking variant since the 2507 split and reasons
+  whatever `think: false` or `/no_think` say (ollama/ollama#12917), and
+  `qwen3:4b-instruct-2507-q4_K_M` was too small to decide reliably to read the
+  memory. Ollama 0.40's templates for some models (qwen2.5, qwen3:8b) print
+  tool definitions as Go struct dumps, not JSON (ollama/ollama#19529, open):
+  `evals.yml` copies the model to `mindbridge-eval`, with
+  `{{ json .Function }}` in its template when needed, checked with a probe
+  tool (`_debug_render_only`); the run stops if the model wouldn't read JSON.
+  Templates without the placeholder are copied as they are (Ollama refused
+  the instruct model's template back with a 400). Provider
+  `anthropic:messages:mindbridge-eval` with
   `apiBaseUrl` at Ollama, which speaks the Anthropic Messages API: promptfoo's
   Anthropic provider runs the whole MCP tool loop, its OpenAI provider stops
   after one round of tool calls, and its Ollama provider runs no MCP tools.
@@ -670,10 +674,15 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   still saves a near-duplicate instead of updating. Pass-rate floor of 75%.
 - 2026-12-06: sixth run, 6 minutes, 5 of 8 (63%, under the floor): with the
   new wording the package-manager case passed and the hotfix case, a pass
-  before, answered without the memory. Behaviour flipping with wording looked
-  like noise, until ollama/ollama#19529: Ollama shows Qwen models their tools
-  as Go struct dumps. The evals were partly measuring that bug; `evals.yml`
-  now renders the tools as JSON and checks it before the run.
+  before, answered without the memory. Suspected ollama/ollama#19529 (Ollama
+  shows some models their tools as Go struct dumps); `evals.yml` now renders
+  the tools as JSON and checks it before the run.
+- 2026-12-06: seventh run stopped at that check, and it disproved the
+  suspicion: the instruct model's template has no `{{ .Function }}`, so it
+  always read JSON, and Ollama refused its template back (400). Its flipping
+  is the model's own. The check now copies unaffected models as they are, and
+  the evals move to `qwen2.5:7b`, a size up, still free on the runner (whose
+  template does have the bug, fixed and checked by that step).
 - **Next steps (v1.0):**
   1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
