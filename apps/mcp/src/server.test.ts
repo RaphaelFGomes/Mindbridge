@@ -133,17 +133,14 @@ describe('MCP server', () => {
     const client = await connect(PROJECT, fakeApi());
     const { tools } = await client.listTools();
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
-    const indexType = (
-      byName.memory_index?.inputSchema.properties as Record<string, { description?: string }>
-    ).type;
 
     // It filtered the index by type "project", meaning "this project", and missed global memories.
-    expect(indexType?.description).toMatch(/not by scope/);
+    expect(byName.memory_index?.inputSchema.properties ?? {}).toEqual({});
     // It answered from an index line without reading the memory.
     expect(byName.memory_index?.description).toMatch(/only a summary.*get_memory/);
-    // It saved a near-duplicate of a memory the index listed.
+    // It saved a near-duplicate without looking at the index.
     expect(byName.save_memory?.description).toMatch(
-      /update_memory instead of saving a near-duplicate/,
+      /memory_index first.*update_memory instead of saving a near-duplicate/,
     );
   });
 
@@ -266,21 +263,15 @@ describe('MCP server', () => {
       expect(text(result)).toContain('global-one');
     });
 
-    it('passes the type filter through in global-only mode too', async () => {
-      const api = fakeApi(page([memory({ id: 'g-1', project: null, type: 'user', name: 'tz' })]));
-      const client = await connect(null, api);
+    it('lists everything, even for a client that still sends the old type filter', async () => {
+      const api = fakeApi(page([memory(), memory({ id: 'g-1', project: null, type: 'user' })]));
+      const client = await connect(PROJECT, api);
 
       const result = await call(client, 'memory_index', { type: 'user' });
 
-      expect(api.requests[0]?.url.searchParams.get('type')).toBe('user');
-      expect(text(result)).toContain('[user] tz');
-    });
-
-    it('passes the type filter through', async () => {
-      const api = fakeApi(page([]));
-      const client = await connect(PROJECT, api);
-      await call(client, 'memory_index', { type: 'reference' });
-      expect(api.requests[0]?.url.searchParams.get('type')).toBe('reference');
+      expect(result.isError).toBeFalsy();
+      expect(api.requests[0]?.url.searchParams.has('type')).toBe(false);
+      expect(text(result)).toContain('[feedback] prefers-pnpm');
     });
   });
 

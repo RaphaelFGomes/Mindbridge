@@ -111,30 +111,24 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     { instructions: INSTRUCTIONS },
   );
 
+  // No filter: the index is cheap and meant to be read whole. It had a `type`
+  // filter, and models read type "project" as "this project" and lost the
+  // global memories, even when its description said otherwise (AI evals).
   server.registerTool(
     'memory_index',
     {
       title: 'Memory index',
       description:
-        'List the memories available here: this project plus global ones, one line each (type, name, description, id). Call this first in a session, without arguments. Each line is only a summary: read the memories that bear on the task with get_memory before answering from them.',
-      inputSchema: {
-        type: memoryTypeInput
-          .optional()
-          .describe(
-            'Only memories of this kind (user, feedback, project or reference). It filters by kind, not by scope: "project" means project decisions and constraints, not "this project", whose memories are always listed with the global ones. Usually omitted.',
-          ),
-      },
+        'List every memory available here: this project plus global ones, one line each (type, name, description, id). Call this first in a session. Each line is only a summary: read the memories that bear on the task with get_memory before answering from them.',
       outputSchema: { project: z.string().nullable(), memories: z.array(indexEntrySchema) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ type }) =>
+    () =>
       attempt(async () => {
         const all =
           project === null
-            ? (await api.listAll({ ...(type && { type }) })).filter(
-                (memory) => memory.project === null,
-              )
-            : await api.listAll({ project, includeGlobal: 'true', ...(type && { type }) });
+            ? (await api.listAll({})).filter((memory) => memory.project === null)
+            : await api.listAll({ project, includeGlobal: 'true' });
         const memories = all.map(({ id, project, type, name, description }) => ({
           id,
           project,
@@ -167,7 +161,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     {
       title: 'Save a memory',
       description:
-        'Save one durable fact so every assistant can recall it later. If memory_index already lists a memory on the same subject, change that one with update_memory instead of saving a near-duplicate. Scope "project" (default) ties it to the current git repository; "global" applies everywhere (typically user and feedback memories).',
+        'Save one durable fact so every assistant can recall it later. Call memory_index first, unless you already did in this session: if a memory on the same subject exists, change it with update_memory instead of saving a near-duplicate. Scope "project" (default) ties it to the current git repository; "global" applies everywhere (typically user and feedback memories).',
       inputSchema: {
         type: memoryTypeInput,
         name: nameInput,
