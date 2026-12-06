@@ -330,10 +330,16 @@ without an LLM judge, so a verdict never depends on a second model. The model
 is Qwen3 4B Instruct, an open model served by [Ollama](https://ollama.com) on the CI
 runner itself: no account, no API key, no cost. A small model is also the
 strict test: if it gets the tools right, their descriptions and the server's
-instructions are clear enough for any client. Without a GPU a run takes tens of
-minutes, so the [AI evals](.github/workflows/evals.yml) workflow runs weekly
-and on demand. promptfoo has its own lockfile, outside the workspace: its ~350
-packages never reach the product's installs.
+instructions are clear enough for any client. Its mistakes have already
+reshaped the MCP server: `memory_index` lost a filter models misread, and the
+instructions and tool descriptions now say when to read the index and to open
+a memory before answering from it. A model this small won't pass every case,
+so the run fails under a 75% pass rate rather than at the first miss: the
+evals catch regressions, and the job summary lists every case that failed.
+Without a GPU a run takes several minutes, so the
+[AI evals](.github/workflows/evals.yml) workflow runs weekly and on demand.
+promptfoo has its own lockfile, outside the workspace: its ~350 packages never
+reach the product's installs.
 
 ## Roadmap
 

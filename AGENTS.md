@@ -403,10 +403,13 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   prompt as a client would. Cases run one at a time, read-only first; each
   case that changes memories has its own. `--no-cache`: a cached response
   skips the tool calls. Telemetry, update checks and sharing are off.
-  `evals.yml` runs weekly and on demand (it takes tens of minutes): it runs
+  `evals.yml` runs weekly and on demand (about 9 minutes): it runs
   `assertions.test.mjs` first, records the Ollama version and the model's
-  digest, and publishes a summary and the HTML report. Locally it would need
-  a throwaway database and Ollama: prefer CI.
+  digest, and publishes a summary and the HTML report. It fails under a pass
+  rate (`PROMPTFOO_PASS_RATE_THRESHOLD`, 75%, the owner's choice), not at the
+  first failed case: evals with a small model catch regressions rather than
+  demand 100%. Raise the floor as the score improves; never lower it to make
+  a run pass. Locally it would need a throwaway database and Ollama: prefer CI.
 - **Coverage:** the gate is `coverage.thresholds` in `apps/api/vitest.config.ts`
   (unit + integration combined). Codecov is reporting only: uploaded via OIDC
   (no token secret), `comment: false`, informational statuses. Raise the
@@ -655,6 +658,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   2,048 tokens reasoning, never calling the tool (save, handoff). `qwen3:4b`
   is Qwen3's thinking variant since the 2507 split, which nothing switches
   off; the evals now run `qwen3:4b-instruct-2507-q4_K_M`, `/no_think` removed.
+- 2026-12-06: fifth run, the instruct model: 8.5 minutes, no turn over 70 s,
+  5 of 8. It now opens memories, saves and writes handoffs. It answered two
+  questions from general knowledge without reading the memory ("at the start
+  of a session" is vague to a model): the instructions and `memory_index` now
+  say "before your first answer in a session, whatever the question". It
+  still saves a near-duplicate instead of updating. Pass-rate floor of 75%.
 - **Next steps (v1.0):**
   1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
