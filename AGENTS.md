@@ -384,16 +384,17 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   `ignoredOptionalDependencies` for promptfoo's other providers): promptfoo's
   ~350 packages stay out of every other job. Its `.mjs` files are linted
   untyped (the workspace doesn't install their dependencies). The model is
-  `qwen3:4b` (Apache-2.0) on Ollama, a service container of `evals.yml`:
-  free, no account, no key. Provider `anthropic:messages:qwen3:4b` with
+  `qwen3:4b-instruct-2507-q4_K_M` (Apache-2.0) on Ollama, a service container
+  of `evals.yml`: free, no account, no key. The instruct variant, because
+  plain `qwen3:4b` is the thinking one since the 2507 split and reasons
+  whatever `think: false` or `/no_think` say (ollama/ollama#12917). Provider
+  `anthropic:messages:<model>` with
   `apiBaseUrl` at Ollama, which speaks the Anthropic Messages API: promptfoo's
   Anthropic provider runs the whole MCP tool loop, its OpenAI provider stops
   after one round of tool calls, and its Ollama provider runs no MCP tools.
   `stream: true` (Node's fetch drops a response whose headers take 5
-  minutes, and a non-streamed answer sends none until it is done), `/no_think`
-  at the end of the system prompt (`defaultTest.vars.systemSuffix`: Qwen3's
-  switch; `thinking: { type: disabled }` through Ollama's Anthropic API left
-  it reasoning for minutes per turn), `temperature: 0`,
+  minutes, and a non-streamed answer sends none until it is done),
+  `temperature: 0`,
   `OLLAMA_CONTEXT_LENGTH` 16k (the CPU default, 4k, is
   silently truncated). promptfoo records the tool calls in
   `metadata.toolCalls`; `assertions.mjs` checks those and the text, never
@@ -648,6 +649,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   model was still reasoning before each answer (`</think>` in its text).
   Now streamed, with `/no_think`; the eval step has its own 45-minute limit,
   so a stuck run still leaves the summary and the reports.
+- 2026-12-06: fourth run, 27 min, 4 of 8: no request timed out, and with no
+  `type` filter the model found the global preference. But `/no_think`
+  changed nothing: it reasoned for 1 to 5 minutes per turn and twice spent all
+  2,048 tokens reasoning, never calling the tool (save, handoff). `qwen3:4b`
+  is Qwen3's thinking variant since the 2507 split, which nothing switches
+  off; the evals now run `qwen3:4b-instruct-2507-q4_K_M`, `/no_think` removed.
 - **Next steps (v1.0):**
   1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.

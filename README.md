@@ -327,7 +327,7 @@ preference, stayed blind to another project, saved a new fact in the right
 scope, refused to save a password, updated a memory rather than duplicating it,
 and wrote a handoff. Checks run on the recorded tool calls and on plain text,
 without an LLM judge, so a verdict never depends on a second model. The model
-is Qwen3 4B, an open model served by [Ollama](https://ollama.com) on the CI
+is Qwen3 4B Instruct, an open model served by [Ollama](https://ollama.com) on the CI
 runner itself: no account, no API key, no cost. A small model is also the
 strict test: if it gets the tools right, their descriptions and the server's
 instructions are clear enough for any client. Without a GPU a run takes tens of
