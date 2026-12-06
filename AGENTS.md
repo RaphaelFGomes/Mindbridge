@@ -51,19 +51,19 @@ GitHub description:
 
 ## QA strategy
 
-| Type          | Tool                                                 |
-| ------------- | ---------------------------------------------------- |
-| Unit          | Vitest                                               |
-| Integration   | Testcontainers (real Postgres, no DB mocks)          |
-| API           | Playwright `request` + Schemathesis (OpenAPI-driven) |
-| Contract      | Pact (CLI, MCP and web ↔ API)                        |
-| E2E + visual  | Playwright                                           |
-| Accessibility | axe-core inside Playwright                           |
-| Performance   | k6 (load, stress, soak) with thresholds that fail CI |
-| Security      | CodeQL, Semgrep, gitleaks, Trivy, OWASP ZAP baseline |
-| Mutation      | Stryker                                              |
-| AI evals      | promptfoo: Claude through the MCP tools, weekly      |
-| Reporting     | Allure on GitHub Pages, Codecov, SonarCloud          |
+| Type          | Tool                                                    |
+| ------------- | ------------------------------------------------------- |
+| Unit          | Vitest                                                  |
+| Integration   | Testcontainers (real Postgres, no DB mocks)             |
+| API           | Playwright `request` + Schemathesis (OpenAPI-driven)    |
+| Contract      | Pact (CLI, MCP and web ↔ API)                           |
+| E2E + visual  | Playwright                                              |
+| Accessibility | axe-core inside Playwright                              |
+| Performance   | k6 (load, stress, soak) with thresholds that fail CI    |
+| Security      | CodeQL, Semgrep, gitleaks, Trivy, OWASP ZAP baseline    |
+| Mutation      | Stryker                                                 |
+| AI evals      | promptfoo: an open model (Ollama) through the MCP tools |
+| Reporting     | Allure on GitHub Pages, Codecov, SonarCloud             |
 
 ## Backlog ideas
 
@@ -134,26 +134,26 @@ tests/evals/              AI evals (promptfoo), outside the pnpm workspace: own 
 docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks, Auth0 setup, settings
 ```
 
-| Command                                                                                             | What it does                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm db:up`                                                                                        | Start Postgres + pgvector (Docker Compose)                                                                                                                                                                                         |
-| `pnpm db:migrate`                                                                                   | Apply migrations (reads `apps/api/.env`)                                                                                                                                                                                           |
-| `pnpm dev`                                                                                          | API on :4000 + web UI on <http://127.0.0.1:3000>                                                                                                                                                                                   |
-| `pnpm test`                                                                                         | Unit tests                                                                                                                                                                                                                         |
-| `pnpm test:integration`                                                                             | Integration tests (needs Docker, starts its own DB)                                                                                                                                                                                |
-| `pnpm test:api`                                                                                     | Playwright API tests (needs `pnpm db:up`; starts the built API on :4010, or uses `API_URL`)                                                                                                                                        |
-| `pnpm test:coverage`                                                                                | Unit + integration with coverage + thresholds (needs Docker)                                                                                                                                                                       |
-| `pnpm --filter @mindbridge/api openapi:export` then `pnpm --filter @mindbridge/api-client generate` | After an API change: refresh `openapi.json` and the client types (CI fails if stale)                                                                                                                                               |
-| `pnpm test:e2e`                                                                                     | Browser E2E + accessibility (needs `pnpm db:up`; builds and starts API :4011 + web :3011)                                                                                                                                          |
-| `pnpm visual:browser` then `pnpm test:visual`                                                       | Visual snapshots; the browser runs in the official Playwright container (`-- --update-snapshots` to accept an intended change, then commit `tests/e2e/specs/__screenshots__`)                                                      |
-| `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                                                                       |
-| `pnpm test:contract`                                                                                | Pact: consumers (CLI, MCP, web) record their contracts in `pacts/`, then the real API verifies them (needs Docker: Testcontainers)                                                                                                 |
-| `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                                                                             |
-| `pnpm --dir tests/evals install`, then `seed` and `eval`                                            | AI evals, normally run by `evals.yml`: need the API on an empty, throwaway database (`seed` refuses otherwise), `MINDBRIDGE_API_URL`, `MINDBRIDGE_API_KEY` and `ANTHROPIC_API_KEY` (billed); `test` checks the assertions for free |
-| `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                                                                             |
-| `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                                                                                   |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format:check`                                                | Static checks                                                                                                                                                                                                                      |
-| `pnpm --filter @mindbridge/api db:generate`                                                         | New migration after a schema change                                                                                                                                                                                                |
+| Command                                                                                             | What it does                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm db:up`                                                                                        | Start Postgres + pgvector (Docker Compose)                                                                                                                                                                                                |
+| `pnpm db:migrate`                                                                                   | Apply migrations (reads `apps/api/.env`)                                                                                                                                                                                                  |
+| `pnpm dev`                                                                                          | API on :4000 + web UI on <http://127.0.0.1:3000>                                                                                                                                                                                          |
+| `pnpm test`                                                                                         | Unit tests                                                                                                                                                                                                                                |
+| `pnpm test:integration`                                                                             | Integration tests (needs Docker, starts its own DB)                                                                                                                                                                                       |
+| `pnpm test:api`                                                                                     | Playwright API tests (needs `pnpm db:up`; starts the built API on :4010, or uses `API_URL`)                                                                                                                                               |
+| `pnpm test:coverage`                                                                                | Unit + integration with coverage + thresholds (needs Docker)                                                                                                                                                                              |
+| `pnpm --filter @mindbridge/api openapi:export` then `pnpm --filter @mindbridge/api-client generate` | After an API change: refresh `openapi.json` and the client types (CI fails if stale)                                                                                                                                                      |
+| `pnpm test:e2e`                                                                                     | Browser E2E + accessibility (needs `pnpm db:up`; builds and starts API :4011 + web :3011)                                                                                                                                                 |
+| `pnpm visual:browser` then `pnpm test:visual`                                                       | Visual snapshots; the browser runs in the official Playwright container (`-- --update-snapshots` to accept an intended change, then commit `tests/e2e/specs/__screenshots__`)                                                             |
+| `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                                                                              |
+| `pnpm test:contract`                                                                                | Pact: consumers (CLI, MCP, web) record their contracts in `pacts/`, then the real API verifies them (needs Docker: Testcontainers)                                                                                                        |
+| `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                                                                                    |
+| `pnpm --dir tests/evals install`, then `seed` and `eval`                                            | AI evals, normally run by `evals.yml`: need the API on an empty, throwaway database (`seed` refuses otherwise), `MINDBRIDGE_API_URL`, `MINDBRIDGE_API_KEY` and Ollama on :11434 with the model pulled; `test` checks the assertions alone |
+| `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                                                                                    |
+| `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                                                                                          |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check`                                                | Static checks                                                                                                                                                                                                                             |
+| `pnpm --filter @mindbridge/api db:generate`                                                         | New migration after a schema change                                                                                                                                                                                                       |
 
 ## Conventions
 
@@ -383,21 +383,25 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   and `pnpm-workspace.yaml` (the root's supply-chain settings, plus
   `ignoredOptionalDependencies` for promptfoo's other providers): promptfoo's
   ~350 packages stay out of every other job. Its `.mjs` files are linted
-  untyped (the workspace doesn't install their dependencies). Provider
-  `anthropic:messages:claude-haiku-5-5`, the owner's choice, with
-  `effort: medium` pinned; Haiku 5.5 rejects a non-default `temperature`, and
-  promptfoo omits it. promptfoo runs the MCP tool loop itself and records the
-  calls in `metadata.toolCalls`; `assertions.mjs` checks those and the text,
-  never with an LLM judge. promptfoo doesn't show the model the server's
+  untyped (the workspace doesn't install their dependencies). The model is
+  `qwen3:4b` (Apache-2.0) on Ollama, a service container of `evals.yml`:
+  free, no account, no key. Provider `anthropic:messages:qwen3:4b` with
+  `apiBaseUrl` at Ollama, which speaks the Anthropic Messages API: promptfoo's
+  Anthropic provider runs the whole MCP tool loop, its OpenAI provider stops
+  after one round of tool calls, and its Ollama provider runs no MCP tools.
+  `thinking` disabled (minutes per turn on a CPU-only runner),
+  `temperature: 0`, `OLLAMA_CONTEXT_LENGTH` 16k (the CPU default, 4k, is
+  silently truncated). promptfoo records the tool calls in
+  `metadata.toolCalls`; `assertions.mjs` checks those and the text, never
+  with an LLM judge. promptfoo doesn't show the model the server's
   instructions, so `prompt.mjs` reads them over MCP and builds the system
   prompt as a client would. Cases run one at a time, read-only first; each
   case that changes memories has its own. `--no-cache`: a cached response
   skips the tool calls. Telemetry, update checks and sharing are off.
-  `evals.yml` runs weekly and on demand: it checks the secret, runs
-  `assertions.test.mjs` before the billed step, and publishes a summary and
-  the HTML report. The Anthropic key lives only in the `ANTHROPIC_API_KEY`
-  secret: never ask for it in chat. Local runs cost money and need a
-  throwaway database: prefer CI.
+  `evals.yml` runs weekly and on demand (it takes tens of minutes): it runs
+  `assertions.test.mjs` first, records the Ollama version and the model's
+  digest, and publishes a summary and the HTML report. Locally it would need
+  a throwaway database and Ollama: prefer CI.
 - **Coverage:** the gate is `coverage.thresholds` in `apps/api/vitest.config.ts`
   (unit + integration combined). Codecov is reporting only: uploaded via OIDC
   (no token secret), `comment: false`, informational statuses. Raise the
@@ -612,10 +616,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   tools plus the 404 and 409 hints) and the web app (9: sign-in key check,
   filtered list, view, create, edit, delete, field error, name conflict) as
   consumers; same provider states, no change on the API side.
-- 2026-12-05: v1.0 increment 8 — AI evals: promptfoo 0.126.0 with Claude
-  Haiku 5.5 (GitHub Models, the free option, was retired on 2026-07-30),
-  8 cases, workflow `evals.yml`. Waiting for its first run: needs the owner's
-  `ANTHROPIC_API_KEY` secret.
+- 2026-12-05: v1.0 increment 8 — AI evals: promptfoo 0.126.0, 8 cases,
+  workflow `evals.yml`. First wired to Claude Haiku 5.5 (GitHub Models, the
+  free option, was retired on 2026-07-30).
+- 2026-12-06: the AI evals run `qwen3:4b` on Ollama inside the runner
+  instead: a study project takes no paid API (the owner adds no credit card).
+  Waiting for the first run.
 - **Next steps (v1.0):**
   1. First AI evals run (Actions → AI evals → Run workflow); adjust the cases
      or the server's tool descriptions from what fails.
@@ -630,6 +636,9 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
 - This is a **personal, public** repo. Never use data from the owner's
   employer (internal names, tickets, hostnames) in fixtures or examples —
   fictional data only.
+- It is a **study project**: nothing that needs payment or a credit card
+  (LLM APIs, hosting, SaaS). Prefer what runs free inside GitHub Actions,
+  open models, and free tiers without a card; if nothing free exists, say so.
 - Never `git commit`, `git push` or open pull requests; the owner does all
   three. Leave changes uncommitted for review.
 - Ask the owner before adding automation that opens PRs, pushes or comments

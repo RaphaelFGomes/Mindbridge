@@ -261,20 +261,20 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 
 ## Testing
 
-| Type          | Tool                                                                                            | Status |
-| ------------- | ----------------------------------------------------------------------------------------------- | ------ |
-| Unit          | Vitest (incl. HTTP-level tests via `app.inject`)                                                | ✅     |
-| Integration   | Vitest + Testcontainers (real Postgres, no DB mocks)                                            | ✅     |
-| API           | Playwright `request` + Schemathesis (OpenAPI-driven)                                            | ✅     |
-| Contract      | Pact: CLI, MCP and web record what their code asks of the API; the real API verifies it         | ✅     |
-| E2E           | Playwright: user flows, security checks, no-JavaScript fallbacks                                | ✅     |
-| Visual        | Playwright screenshots (desktop + mobile), browser in the official container                    | ✅     |
-| Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks                                 | ✅     |
-| Performance   | k6: smoke on every push; load, stress and soak daily; latency and error thresholds fail the run | ✅     |
-| Security      | CodeQL, Semgrep, gitleaks, Trivy → Security tab; OWASP ZAP (web + API) against running servers  | ✅     |
-| Mutation      | Stryker on every push: 100% mutation score on every package (unit tests)                        | ✅     |
-| MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                | ✅     |
-| AI evals      | promptfoo: Claude, given the MCP tools, finds, uses and saves the right memories (weekly)       | ✅     |
+| Type          | Tool                                                                                             | Status |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------ |
+| Unit          | Vitest (incl. HTTP-level tests via `app.inject`)                                                 | ✅     |
+| Integration   | Vitest + Testcontainers (real Postgres, no DB mocks)                                             | ✅     |
+| API           | Playwright `request` + Schemathesis (OpenAPI-driven)                                             | ✅     |
+| Contract      | Pact: CLI, MCP and web record what their code asks of the API; the real API verifies it          | ✅     |
+| E2E           | Playwright: user flows, security checks, no-JavaScript fallbacks                                 | ✅     |
+| Visual        | Playwright screenshots (desktop + mobile), browser in the official container                     | ✅     |
+| Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks                                  | ✅     |
+| Performance   | k6: smoke on every push; load, stress and soak daily; latency and error thresholds fail the run  | ✅     |
+| Security      | CodeQL, Semgrep, gitleaks, Trivy → Security tab; OWASP ZAP (web + API) against running servers   | ✅     |
+| Mutation      | Stryker on every push: 100% mutation score on every package (unit tests)                         | ✅     |
+| MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                 | ✅     |
+| AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
 ```bash
 pnpm test               # unit
@@ -319,7 +319,7 @@ failing a single one of 445,000 requests. The stress budgets fail the run if
 requests start failing or capacity collapses.
 
 AI evals ([`tests/evals`](tests/evals)) ask whether a model actually uses the
-memory well. [promptfoo](https://www.promptfoo.dev) gives Claude the real MCP
+memory well. [promptfoo](https://www.promptfoo.dev) gives a model the real MCP
 server, with its instructions and tools, against the real API on a seeded,
 throwaway database, then checks what the model did: whether it read the index,
 opened the right memory for a detail only its content holds, applied a global
@@ -327,12 +327,13 @@ preference, stayed blind to another project, saved a new fact in the right
 scope, refused to save a password, updated a memory rather than duplicating it,
 and wrote a handoff. Checks run on the recorded tool calls and on plain text,
 without an LLM judge, so a verdict never depends on a second model. The model
-is Claude Haiku 5.5, the smallest current one: if it gets the tools right, their
-descriptions and the server's instructions are clear enough for any client.
-Each run calls the Anthropic API (billed, cents per run), so the
-[AI evals](.github/workflows/evals.yml) workflow runs weekly and on demand.
-promptfoo has its own lockfile, outside the workspace: its ~350 packages never
-reach the product's installs.
+is Qwen3 4B, an open model served by [Ollama](https://ollama.com) on the CI
+runner itself: no account, no API key, no cost. A small model is also the
+strict test: if it gets the tools right, their descriptions and the server's
+instructions are clear enough for any client. Without a GPU a run takes tens of
+minutes, so the [AI evals](.github/workflows/evals.yml) workflow runs weekly
+and on demand. promptfoo has its own lockfile, outside the workspace: its ~350
+packages never reach the product's installs.
 
 ## Roadmap
 
