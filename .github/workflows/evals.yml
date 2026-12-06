@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   promptfoo:
-    name: promptfoo (qwen3:4b on Ollama)
+    name: promptfoo (qwen3:4b-instruct on Ollama)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -56,7 +56,7 @@ jobs:
       MINDBRIDGE_API_URL: http://127.0.0.1:4010
       OLLAMA_URL: http://127.0.0.1:11434
       # The model in tests/evals/promptfooconfig.yaml.
-      EVAL_MODEL: qwen3:4b
+      EVAL_MODEL: qwen3:4b-instruct-2507-q4_K_M
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
