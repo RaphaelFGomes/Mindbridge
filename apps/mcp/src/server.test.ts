@@ -136,6 +136,9 @@ describe('MCP server', () => {
 
     // It filtered the index by type "project", meaning "this project", and missed global memories.
     expect(byName.memory_index?.inputSchema.properties ?? {}).toEqual({});
+    // It answered from general knowledge without reading the memory at all.
+    expect(client.getInstructions()).toMatch(/Before your first answer in a session.*memory_index/);
+    expect(byName.memory_index?.description).toMatch(/before your first answer/);
     // It answered from an index line without reading the memory.
     expect(byName.memory_index?.description).toMatch(/only a summary.*get_memory/);
     // It saved a near-duplicate without looking at the index.

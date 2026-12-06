@@ -52,7 +52,7 @@ const contentInput = z.string().describe('the fact itself, in markdown (max 10,0
 const idInput = z.string().describe('memory id, as shown by memory_index');
 
 const INSTRUCTIONS = `Mindbridge is the user's memory shared across AI assistants (Claude, Copilot, Cursor, ChatGPT...).
-- At the start of a session, call memory_index, then get_memory for the entries that matter to the task.
+- Before your first answer in a session, whatever the question, call memory_index: the user's preferences and the project's decisions are there, and they override general advice. Then read the entries that matter to the task with get_memory.
 - Save durable knowledge with save_memory: who the user is, how they want you to work, project decisions and constraints, pointers to resources. One fact per memory.
 - Prefer update_memory over saving a near-duplicate. Delete memories that turn out to be wrong.
 - When the user is about to switch to another assistant, or your context is running low, call save_handoff with where the session stands.
@@ -119,7 +119,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     {
       title: 'Memory index',
       description:
-        'List every memory available here: this project plus global ones, one line each (type, name, description, id). Call this first in a session. Each line is only a summary: read the memories that bear on the task with get_memory before answering from them.',
+        "List every memory available here: this project plus global ones, one line each (type, name, description, id). Call it before your first answer in a session, whatever the question: the user's preferences and the project's decisions are there. Each line is only a summary: read the memories that bear on the task with get_memory before answering from them.",
       outputSchema: { project: z.string().nullable(), memories: z.array(indexEntrySchema) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
