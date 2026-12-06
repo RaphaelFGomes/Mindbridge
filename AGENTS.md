@@ -621,10 +621,15 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   free option, was retired on 2026-07-30).
 - 2026-12-06: the AI evals run `qwen3:4b` on Ollama inside the runner
   instead: a study project takes no paid API (the owner adds no credit card).
-  Waiting for the first run.
+- 2026-12-06: first AI evals run (Ollama 0.40.20, 22 min): 5 of 8. The model
+  filtered `memory_index` by type `project`, reading it as "this project", and
+  missed the global preference; answered from an index line without
+  `get_memory`; saved a near-duplicate instead of calling `update_memory`.
+  Answered in the MCP server: the `type` filter says it is not a scope, the
+  index footer and `memory_index` say lines are summaries, `save_memory`
+  points to `update_memory`; `server.test.ts` pins all three.
 - **Next steps (v1.0):**
-  1. First AI evals run (Actions → AI evals → Run workflow); adjust the cases
-     or the server's tool descriptions from what fails.
+  1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
 - **v1.1 (optional):** hosting before the Auth0 tenant (the Auth0 API
   identifier, the tokens' audience, can't change and should be the MCP
