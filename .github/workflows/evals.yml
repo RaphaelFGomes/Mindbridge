@@ -1,9 +1,10 @@
 name: AI evals
 
 # Given Mindbridge's MCP tools, does a model find, use and save the right
-# memories? promptfoo drives Claude against the real MCP server and API, on a
-# throwaway database. Each run is billed by the Anthropic API (cents), so it runs
-# weekly and on demand, not on every push. Needs the ANTHROPIC_API_KEY secret.
+# memories? promptfoo drives an open model, served by Ollama on the runner,
+# against the real MCP server and API on a throwaway database. Free: no account,
+# no API key. A CPU-only runner makes it slow (tens of minutes), so it runs
+# weekly and on demand, not on every push.
 on:
   schedule:
     - cron: '23 6 * * 1'
@@ -18,9 +19,9 @@ concurrency:
 
 jobs:
   promptfoo:
-    name: promptfoo (claude-haiku-5-5)
+    name: promptfoo (qwen3:4b on Ollama)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     services:
       postgres:
         image: pgvector/pgvector:pg18
@@ -35,18 +36,28 @@ jobs:
           --health-interval 2s
           --health-timeout 5s
           --health-retries 15
+      ollama:
+        # At least a week old, like every dependency here.
+        image: ollama/ollama:0.40.20
+        env:
+          # Without a GPU the default is 4k tokens, and Ollama silently drops what
+          # doesn't fit: a conversation with tool results outgrows it.
+          OLLAMA_CONTEXT_LENGTH: '16384'
+          OLLAMA_KEEP_ALIVE: 1h
+        ports:
+          - 11434:11434
+        options: >-
+          --health-cmd "ollama list"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     env:
       DATABASE_URL: postgres://mindbridge:mindbridge@localhost:5432/mindbridge
       MINDBRIDGE_API_URL: http://127.0.0.1:4010
+      OLLAMA_URL: http://127.0.0.1:11434
+      # The model in tests/evals/promptfooconfig.yaml.
+      EVAL_MODEL: qwen3:4b
     steps:
-      - name: The Anthropic API key is configured
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::Add the repository secret ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions)."
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -59,8 +70,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The evals' own lockfile (promptfoo stays out of the product's dependencies).
       - run: pnpm --dir tests/evals install --frozen-lockfile
-      - name: The checks are right (before paying for a run)
+      - name: The checks are right
         run: pnpm --dir tests/evals test
+      - name: Pull the model
+        run: >-
+          curl --silent --show-error --fail --max-time 900
+          "$OLLAMA_URL/api/pull"
+          --data "{\"model\": \"$EVAL_MODEL\", \"stream\": false}"
+      - name: Record what runs
+        run: |
+          {
+            echo "Ollama $(curl --silent --fail "$OLLAMA_URL/api/version" | jq -r .version)"
+            curl --silent --fail "$OLLAMA_URL/api/tags" | jq -r '.models[] | "Model \(.name), digest \(.digest)"'
+            echo
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - run: pnpm turbo run build --filter @mindbridge/api --filter @mindbridge/mcp
       - run: pnpm db:migrate
       - name: Create an API key for this run
@@ -80,8 +103,6 @@ jobs:
       - name: Seed the memories the cases ask about
         run: pnpm --dir tests/evals seed
       - name: Run the evals
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: pnpm --dir tests/evals eval
       - name: Summary
         if: ${{ !cancelled() && hashFiles('tests/evals/reports/results.json') != '' }}

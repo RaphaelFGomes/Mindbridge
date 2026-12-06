@@ -24,7 +24,6 @@ const rows = results.results.map((result) => {
 });
 
 const { successes, failures } = results.stats;
-const cost = results.results.reduce((sum, result) => sum + (result.cost ?? 0), 0);
 
 console.log(
   [
@@ -33,7 +32,5 @@ console.log(
     '| | Case | Tool calls | Why it failed |',
     '| --- | --- | --- | --- |',
     ...rows,
-    '',
-    `Anthropic API cost of this run: $${cost.toFixed(4)}`,
   ].join('\n'),
 );

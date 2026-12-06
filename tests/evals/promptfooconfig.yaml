@@ -1,19 +1,26 @@
 # AI evals: given Mindbridge's MCP tools, does a model find, use and save the
 # right memories? promptfoo runs the real MCP server (apps/mcp) against the real
 # API, seeded by seed.mjs, and checks the model's answers and its tool calls.
-# Run by .github/workflows/evals.yml; each run is billed by the Anthropic API.
+# Run by .github/workflows/evals.yml, with the model served on the runner: free,
+# no account, no API key.
 description: Mindbridge memories through MCP
 
 prompts:
   - file://prompt.mjs
 
 providers:
-  - id: anthropic:messages:claude-haiku-5-5
-    label: claude-haiku-5-5
+  # Qwen3 4B (Apache-2.0), served by Ollama. Ollama speaks the Anthropic Messages
+  # API, and promptfoo's Anthropic provider is the one that runs the whole MCP
+  # tool loop (its OpenAI provider stops after one round of tool calls).
+  - id: anthropic:messages:qwen3:4b
+    label: qwen3:4b
     config:
-      max_tokens: 8192
-      # Haiku 5.5's default, pinned so a change of default doesn't move the results.
-      effort: medium
+      apiBaseUrl: http://127.0.0.1:11434
+      apiKey: ollama # a placeholder: a local Ollama server checks no key
+      max_tokens: 2048
+      temperature: 0
+      # Reasoning before every answer takes minutes per turn on a CPU-only runner.
+      thinking: { type: disabled }
       mcp:
         enabled: true
         server:
