@@ -41,7 +41,9 @@ export function renderIndex(memories: Memory[], project: string | null): string 
     `## Global (${global.length})`,
     global.length > 0 ? global.map(line).join('\n') : '(none yet)',
   );
-  sections.push('Read a memory in full with get_memory and its id.');
+  sections.push(
+    'These lines are summaries: before answering from a memory, read it in full with get_memory and its id.',
+  );
   return sections.join('\n\n');
 }
 

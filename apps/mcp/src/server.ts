@@ -116,8 +116,14 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     {
       title: 'Memory index',
       description:
-        'List the memories available here: this project plus global ones, one line each (type, name, description, id). Call this first in a session.',
-      inputSchema: { type: memoryTypeInput.optional() },
+        'List the memories available here: this project plus global ones, one line each (type, name, description, id). Call this first in a session, without arguments. Each line is only a summary: read the memories that bear on the task with get_memory before answering from them.',
+      inputSchema: {
+        type: memoryTypeInput
+          .optional()
+          .describe(
+            'Only memories of this kind (user, feedback, project or reference). It filters by kind, not by scope: "project" means project decisions and constraints, not "this project", whose memories are always listed with the global ones. Usually omitted.',
+          ),
+      },
       outputSchema: { project: z.string().nullable(), memories: z.array(indexEntrySchema) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -161,7 +167,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     {
       title: 'Save a memory',
       description:
-        'Save one durable fact so every assistant can recall it later. Scope "project" (default) ties it to the current git repository; "global" applies everywhere (typically user and feedback memories).',
+        'Save one durable fact so every assistant can recall it later. If memory_index already lists a memory on the same subject, change that one with update_memory instead of saving a near-duplicate. Scope "project" (default) ties it to the current git repository; "global" applies everywhere (typically user and feedback memories).',
       inputSchema: {
         type: memoryTypeInput,
         name: nameInput,

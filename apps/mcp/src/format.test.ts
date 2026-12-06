@@ -44,7 +44,7 @@ describe('renderIndex', () => {
         '- [feedback] prefers-pnpm: Use pnpm, never npm (id: id-1)',
         '## Global (1)',
         '- [user] prefers-concise: Use pnpm, never npm (id: id-2)',
-        'Read a memory in full with get_memory and its id.',
+        'These lines are summaries: before answering from a memory, read it in full with get_memory and its id.',
       ].join('\n\n'),
     );
   });
@@ -67,7 +67,7 @@ describe('renderIndex', () => {
         '(none yet)',
         '## Global (0)',
         '(none yet)',
-        'Read a memory in full with get_memory and its id.',
+        'These lines are summaries: before answering from a memory, read it in full with get_memory and its id.',
       ].join('\n\n'),
     );
   });

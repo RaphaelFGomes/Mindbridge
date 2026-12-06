@@ -128,6 +128,25 @@ describe('MCP server', () => {
     }
   });
 
+  // Each one answers a mistake a model made in the AI evals (tests/evals).
+  it('steers assistants away from the mistakes the AI evals caught', async () => {
+    const client = await connect(PROJECT, fakeApi());
+    const { tools } = await client.listTools();
+    const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
+    const indexType = (
+      byName.memory_index?.inputSchema.properties as Record<string, { description?: string }>
+    ).type;
+
+    // It filtered the index by type "project", meaning "this project", and missed global memories.
+    expect(indexType?.description).toMatch(/not by scope/);
+    // It answered from an index line without reading the memory.
+    expect(byName.memory_index?.description).toMatch(/only a summary.*get_memory/);
+    // It saved a near-duplicate of a memory the index listed.
+    expect(byName.save_memory?.description).toMatch(
+      /update_memory instead of saving a near-duplicate/,
+    );
+  });
+
   it('declares honest behaviour hints for every tool', async () => {
     const client = await connect(PROJECT, fakeApi());
     const { tools } = await client.listTools();
