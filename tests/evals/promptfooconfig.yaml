@@ -9,14 +9,16 @@ prompts:
   - file://prompt.mjs
 
 providers:
-  # Qwen3 4B Instruct 2507 (Apache-2.0), served by Ollama. The instruct variant
-  # answers without reasoning first: plain `qwen3:4b` is the thinking variant
-  # since the 2507 split, and neither `think: false` nor `/no_think` stops it
-  # (ollama/ollama#12917); on a CPU it reasoned for minutes per turn and ran out
-  # of tokens before calling a tool. Ollama speaks the Anthropic Messages API,
-  # and promptfoo's Anthropic provider is the one that runs the whole MCP tool
-  # loop (its OpenAI provider stops after one round of tool calls).
-  - id: anthropic:messages:qwen3:4b-instruct-2507-q4_K_M
+  # mindbridge-eval: the copy of the model in evals.yml (EVAL_MODEL) that the
+  # workflow creates, with its tool definitions rendered as JSON
+  # (ollama/ollama#19529). The model is Qwen3 4B Instruct 2507 (Apache-2.0):
+  # the instruct variant answers without reasoning first, while plain
+  # `qwen3:4b` is the thinking variant since the 2507 split, and neither
+  # `think: false` nor `/no_think` stops it (ollama/ollama#12917). Ollama speaks
+  # the Anthropic Messages API, and promptfoo's Anthropic provider is the one
+  # that runs the whole MCP tool loop (its OpenAI provider stops after one
+  # round of tool calls).
+  - id: anthropic:messages:mindbridge-eval
     label: qwen3:4b-instruct
     config:
       apiBaseUrl: http://127.0.0.1:11434

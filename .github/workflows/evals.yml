@@ -55,7 +55,7 @@ jobs:
       DATABASE_URL: postgres://mindbridge:mindbridge@localhost:5432/mindbridge
       MINDBRIDGE_API_URL: http://127.0.0.1:4010
       OLLAMA_URL: http://127.0.0.1:11434
-      # The model in tests/evals/promptfooconfig.yaml.
+      # The model; promptfoo talks to mindbridge-eval, a copy made below.
       EVAL_MODEL: qwen3:4b-instruct-2507-q4_K_M
       # The run fails below this pass rate (6 of 8), not at the first failed
       # case: a small model on a CPU won't pass every case, and the evals are
@@ -82,6 +82,34 @@ jobs:
           curl --silent --show-error --fail --max-time 900
           "$OLLAMA_URL/api/pull"
           --data "{\"model\": \"$EVAL_MODEL\", \"stream\": false}"
+      - name: Show the model its tools as JSON
+        # Ollama 0.40's library templates for Qwen print `{{ .Function }}` as a Go
+        # struct dump instead of JSON, so the model reads garbled tool definitions
+        # (ollama/ollama#19529, open). The workaround from that issue,
+        # `{{ json .Function }}`, goes into a copy of the model: mindbridge-eval.
+        run: |
+          curl --silent --show-error --fail "$OLLAMA_URL/api/show" \
+            --data "$(jq -n --arg model "$EVAL_MODEL" '{$model}')" > "$RUNNER_TEMP/model.json"
+          echo "Tool placeholders printed without json: $(jq -r .template "$RUNNER_TEMP/model.json" | grep -c -E '\{\{ *\.Function(\.Parameters)? *\}\}' || true)"
+          jq --arg from "$EVAL_MODEL" '{model: "mindbridge-eval", from: $from, stream: false}
+            + if .template == "" then {} else
+                {template: (.template | gsub("\\{\\{ *(?<f>\\.Function(\\.Parameters)?) *\\}\\}"; "{{ json \(.f) }}"))}
+              end' "$RUNNER_TEMP/model.json" \
+            | curl --silent --show-error --fail "$OLLAMA_URL/api/create" --data @-
+          echo
+          # Check the prompt as the model will read it, with a probe tool.
+          rendered="$(curl --silent --show-error --fail "$OLLAMA_URL/api/chat" --data '{
+            "model": "mindbridge-eval", "stream": false, "_debug_render_only": true,
+            "messages": [{"role": "user", "content": "Hello"}],
+            "tools": [{"type": "function", "function": {"name": "probe_tool", "description": "A probe",
+              "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}}}]
+          }' | jq -r '._debug_info.rendered_template')"
+          if ! grep -q -E '"name": ?"probe_tool"' <<< "$rendered"; then
+            echo "::error::The model doesn't see its tools as JSON. Rendered prompt:"
+            echo "$rendered"
+            exit 1
+          fi
+          echo "The model sees its tools as JSON."
       - name: Record what runs
         run: |
           {
