@@ -389,8 +389,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   `apiBaseUrl` at Ollama, which speaks the Anthropic Messages API: promptfoo's
   Anthropic provider runs the whole MCP tool loop, its OpenAI provider stops
   after one round of tool calls, and its Ollama provider runs no MCP tools.
-  `thinking` disabled (minutes per turn on a CPU-only runner),
-  `temperature: 0`, `OLLAMA_CONTEXT_LENGTH` 16k (the CPU default, 4k, is
+  `stream: true` (Node's fetch drops a response whose headers take 5
+  minutes, and a non-streamed answer sends none until it is done), `/no_think`
+  at the end of the system prompt (`defaultTest.vars.systemSuffix`: Qwen3's
+  switch; `thinking: { type: disabled }` through Ollama's Anthropic API left
+  it reasoning for minutes per turn), `temperature: 0`,
+  `OLLAMA_CONTEXT_LENGTH` 16k (the CPU default, 4k, is
   silently truncated). promptfoo records the tool calls in
   `metadata.toolCalls`; `assertions.mjs` checks those and the text, never
   with an LLM judge. promptfoo doesn't show the model the server's
@@ -638,6 +642,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   description, so `memory_index` lost its `type` filter (clients that still
   send it get the full index); it saved without reading the index, so
   `save_memory` now says to call `memory_index` first.
+- 2026-12-06: third run cancelled at the job's 60 minutes, 6 cases in. Ollama's
+  log: answers took 1 to 3 minutes, and some were cut at exactly 5 (Node's
+  fetch headers timeout; the SDK retried each twice, 15 minutes lost). The
+  model was still reasoning before each answer (`</think>` in its text).
+  Now streamed, with `/no_think`; the eval step has its own 45-minute limit,
+  so a stuck run still leaves the summary and the reports.
 - **Next steps (v1.0):**
   1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
