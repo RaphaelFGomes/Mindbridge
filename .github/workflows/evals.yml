@@ -57,6 +57,11 @@ jobs:
       OLLAMA_URL: http://127.0.0.1:11434
       # The model in tests/evals/promptfooconfig.yaml.
       EVAL_MODEL: qwen3:4b-instruct-2507-q4_K_M
+      # The run fails below this pass rate (6 of 8), not at the first failed
+      # case: a small model on a CPU won't pass every case, and the evals are
+      # here to catch regressions. Raise it as the score improves; never lower
+      # it to make a run pass.
+      PROMPTFOO_PASS_RATE_THRESHOLD: '75'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

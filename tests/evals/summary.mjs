@@ -23,11 +23,16 @@ const rows = results.results.map((result) => {
   return `| ${result.success ? '✅' : '❌'} | ${cell(result.testCase.description ?? '')} | ${cell(tools.join(' → ') || '–')} | ${cell(why)} |`;
 });
 
-const { successes, failures } = results.stats;
+const { successes, failures, errors = 0 } = results.stats;
+const total = successes + failures + errors;
+const rate = total > 0 ? (successes / total) * 100 : 0;
+// The floor promptfoo fails the run under (set in evals.yml).
+const floor = Number(process.env.PROMPTFOO_PASS_RATE_THRESHOLD ?? 100);
+const verdict = rate >= floor ? 'at or above' : 'below';
 
 console.log(
   [
-    `### AI evals: ${successes} of ${successes + failures} cases passed`,
+    `### AI evals: ${successes} of ${total} cases passed (${rate.toFixed(0)}%, ${verdict} the ${floor}% floor)`,
     '',
     '| | Case | Tool calls | Why it failed |',
     '| --- | --- | --- | --- |',
