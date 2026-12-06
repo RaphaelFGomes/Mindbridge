@@ -628,6 +628,16 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   Answered in the MCP server: the `type` filter says it is not a scope, the
   index footer and `memory_index` say lines are summaries, `save_memory`
   points to `update_memory`; `server.test.ts` pins all three.
+- 2026-12-06: second run, 5 of 8 again, and a finding about the checks: the
+  model had read `deploy-freeze` with `get_memory` and answered right, but
+  promptfoo records tool outputs as MCP content blocks serialized to JSON
+  (escaped line breaks), which `readTheMemory` didn't decode; the unit tests
+  had used made-up plain text. `assertions.mjs` now reads the text out of the
+  blocks, tested on the recorded shape; re-graded, that run scores 6 of 8.
+  Still failing: the model filtered by type `project` despite the new
+  description, so `memory_index` lost its `type` filter (clients that still
+  send it get the full index); it saved without reading the index, so
+  `save_memory` now says to call `memory_index` first.
 - **Next steps (v1.0):**
   1. Re-run the AI evals; the cases that still fail say what to adjust next.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
