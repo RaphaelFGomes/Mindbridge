@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   promptfoo:
-    name: promptfoo (qwen3:4b-instruct on Ollama)
+    name: promptfoo (qwen2.5:7b on Ollama)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -56,7 +56,7 @@ jobs:
       MINDBRIDGE_API_URL: http://127.0.0.1:4010
       OLLAMA_URL: http://127.0.0.1:11434
       # The model; promptfoo talks to mindbridge-eval, a copy made below.
-      EVAL_MODEL: qwen3:4b-instruct-2507-q4_K_M
+      EVAL_MODEL: qwen2.5:7b
       # The run fails below this pass rate (6 of 8), not at the first failed
       # case: a small model on a CPU won't pass every case, and the evals are
       # here to catch regressions. Raise it as the score improves; never lower
@@ -83,22 +83,32 @@ jobs:
           "$OLLAMA_URL/api/pull"
           --data "{\"model\": \"$EVAL_MODEL\", \"stream\": false}"
       - name: Show the model its tools as JSON
-        # Ollama 0.40's library templates for Qwen print `{{ .Function }}` as a Go
-        # struct dump instead of JSON, so the model reads garbled tool definitions
-        # (ollama/ollama#19529, open). The workaround from that issue,
-        # `{{ json .Function }}`, goes into a copy of the model: mindbridge-eval.
+        # Ollama 0.40's library templates for some models (qwen2.5, qwen3:8b) print
+        # `{{ .Function }}` as a Go struct dump instead of JSON, so the model reads
+        # garbled tool definitions (ollama/ollama#19529, open). promptfoo talks to
+        # mindbridge-eval: a copy of the model, with the issue's workaround
+        # (`{{ json .Function }}`) when its template needs it, checked with a
+        # probe tool. Templates without the placeholder (Jinja ones, or qwen3's
+        # 2507 instruct, which Ollama won't take back as a Go template) are
+        # copied as they are.
         run: |
-          curl --silent --show-error --fail "$OLLAMA_URL/api/show" \
+          curl --silent --show-error --fail-with-body "$OLLAMA_URL/api/show" \
             --data "$(jq -n --arg model "$EVAL_MODEL" '{$model}')" > "$RUNNER_TEMP/model.json"
-          echo "Tool placeholders printed without json: $(jq -r .template "$RUNNER_TEMP/model.json" | grep -c -E '\{\{ *\.Function(\.Parameters)? *\}\}' || true)"
-          jq --arg from "$EVAL_MODEL" '{model: "mindbridge-eval", from: $from, stream: false}
-            + if .template == "" then {} else
-                {template: (.template | gsub("\\{\\{ *(?<f>\\.Function(\\.Parameters)?) *\\}\\}"; "{{ json \(.f) }}"))}
-              end' "$RUNNER_TEMP/model.json" \
-            | curl --silent --show-error --fail "$OLLAMA_URL/api/create" --data @-
+          placeholders="$(jq -r .template "$RUNNER_TEMP/model.json" | grep -c -E '\{\{ *\.Function(\.Parameters)? *\}\}' || true)"
+          echo "Tool placeholders printed without json: $placeholders"
+          if [ "$placeholders" -eq 0 ]; then
+            echo "Unaffected: copying the model as it is."
+            curl --silent --show-error --fail-with-body "$OLLAMA_URL/api/copy" \
+              --data "$(jq -n --arg source "$EVAL_MODEL" '{$source, destination: "mindbridge-eval"}')"
+            exit 0
+          fi
+          jq --arg from "$EVAL_MODEL" '{model: "mindbridge-eval", from: $from, stream: false,
+            template: (.template | gsub("\\{\\{ *(?<f>\\.Function(\\.Parameters)?) *\\}\\}"; "{{ json \(.f) }}"))}' \
+            "$RUNNER_TEMP/model.json" \
+            | curl --silent --show-error --fail-with-body "$OLLAMA_URL/api/create" --data @-
           echo
           # Check the prompt as the model will read it, with a probe tool.
-          rendered="$(curl --silent --show-error --fail "$OLLAMA_URL/api/chat" --data '{
+          rendered="$(curl --silent --show-error --fail-with-body "$OLLAMA_URL/api/chat" --data '{
             "model": "mindbridge-eval", "stream": false, "_debug_render_only": true,
             "messages": [{"role": "user", "content": "Hello"}],
             "tools": [{"type": "function", "function": {"name": "probe_tool", "description": "A probe",
@@ -109,7 +119,7 @@ jobs:
             echo "$rendered"
             exit 1
           fi
-          echo "The model sees its tools as JSON."
+          echo "Fixed: the model sees its tools as JSON."
       - name: Record what runs
         run: |
           {
