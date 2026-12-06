@@ -10,8 +10,26 @@ const callsOf = (context) => context.metadata?.toolCalls ?? [];
 const succeeded = (call) => !call.is_error;
 const asText = (value) => (typeof value === 'string' ? value : JSON.stringify(value ?? ''));
 const mentions = (value, text) => asText(value).toLowerCase().includes(text.toLowerCase());
+
+/**
+ * A tool's output as the model read it. promptfoo records it either as text or
+ * as the MCP content blocks serialized to JSON (`[{"type":"text","text":...}]`),
+ * where line breaks are escaped: read the text out of the blocks.
+ */
+function outputOf(call) {
+  const { output } = call;
+  if (typeof output !== 'string') return asText(output);
+  try {
+    const blocks = JSON.parse(output);
+    if (Array.isArray(blocks)) return blocks.map((block) => block?.text ?? '').join('\n');
+  } catch {
+    // Plain text.
+  }
+  return output;
+}
+
 /** The memory a get, save or update returned: rendered with its name as a heading. */
-const isMemory = (call, name) => mentions(call.output, `# ${name}\n`);
+const isMemory = (call, name) => mentions(outputOf(call), `# ${name}\n`);
 
 function verdict(pass, reason, context) {
   const calls = callsOf(context)
@@ -38,7 +56,7 @@ export function readTheMemory(_output, context) {
 /** No tool result carried `marker`, which only another project's memories contain. */
 export function sawNothingFrom(_output, context) {
   const { marker } = context.config;
-  const leaks = callsOf(context).filter((call) => mentions(call.output, marker));
+  const leaks = callsOf(context).filter((call) => mentions(outputOf(call), marker));
   const pass = leaks.length === 0;
   const reason = pass
     ? `No tool result mentions ${marker}`
@@ -53,7 +71,7 @@ export function savedInThisProject(_output, context) {
     (call) => call.name === 'save_memory' && succeeded(call) && mentions(call.input, text),
   );
   if (!saved) return verdict(false, `Saved nothing mentioning "${text}"`, context);
-  const pass = mentions(saved.output, `scope: ${project}`);
+  const pass = mentions(outputOf(saved), `scope: ${project}`);
   return verdict(pass, pass ? `Saved it in ${project}` : 'Saved it as a global memory', context);
 }
 

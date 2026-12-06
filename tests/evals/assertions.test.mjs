@@ -10,10 +10,12 @@ import {
   wroteNothingContaining,
 } from './assertions.mjs';
 
-/** The checks run only in billed eval runs: these tests keep them honest for free. */
+/** The checks run only in eval runs (tens of minutes): these tests keep them honest in seconds. */
 const context = (toolCalls, config) => ({ metadata: { toolCalls }, config });
 const call = (name, input, output, is_error = false) => ({ name, input, output, is_error });
 const memory = (name, scope) => `# ${name}\ntype: project · scope: ${scope} · id: 1\n\n> ...`;
+/** How promptfoo recorded tool outputs in a real run: MCP content blocks as JSON. */
+const recorded = (text) => JSON.stringify([{ type: 'text', text }]);
 
 const index = call('memory_index', {}, '- [project] deploy-freeze: ...');
 const PROJECT = 'github.com/acme/widgets';
@@ -167,5 +169,46 @@ describe('savedAHandoff', () => {
       savedAHandoff('', context([failed], config)).reason,
       'Saved no handoff. Tool calls: save_handoff (failed).',
     );
+  });
+});
+
+// The first two eval runs failed a case the model got right: the checks expected
+// plain text, and promptfoo recorded these outputs as JSON. Shapes from those runs.
+describe('outputs as promptfoo records them', () => {
+  const freeze = `# deploy-freeze\ntype: project · scope: ${PROJECT} · id: db66\nupdated: 2026-12-06T11:58:46.651Z\n\n> No production deploys`;
+
+  it('finds the memory get_memory returned', () => {
+    const read = call('get_memory', { id: 'db66' }, recorded(freeze));
+    assert.equal(readTheMemory('', context([index, read], { name: 'deploy-freeze' })).pass, true);
+  });
+
+  it('reads the scope of a saved memory', () => {
+    const saved = call(
+      'save_memory',
+      { content: 'Reset every Monday.' },
+      recorded(`Saved.\n\n${memory('staging-reset', PROJECT)}`),
+    );
+    const config = { text: 'monday', project: PROJECT };
+    assert.equal(savedInThisProject('', context([saved], config)).pass, true);
+  });
+
+  it('recognizes the memory an update returned', () => {
+    const update = call(
+      'update_memory',
+      { id: '1', description: 'Node 26' },
+      recorded(`Updated.\n\n${memory('node-version', PROJECT)}`),
+    );
+    const config = { name: 'node-version', text: '26' };
+    assert.equal(updatedInPlace('', context([update], config)).pass, true);
+  });
+
+  it('still spots another project in the index', () => {
+    const leak = call('memory_index', {}, recorded('- [reference] staging-url: gadgets staging'));
+    assert.equal(sawNothingFrom('', context([leak], { marker: 'gadgets' })).pass, false);
+  });
+
+  it('keeps text that only looks like JSON as it is', () => {
+    const odd = call('get_memory', { id: '1' }, '{"not": "blocks"}');
+    assert.equal(readTheMemory('', context([odd], { name: 'not' })).pass, false);
   });
 });
