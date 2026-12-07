@@ -714,6 +714,11 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   `v1.0.0`; no workflow runs on it, only `cli-v*` tags publish). The MCP
   server is 0.5.0 (no index filter, new descriptions, the secret guard); the
   other packages keep their versions.
+- 2026-12-07: test map (`docs/test-map.md` → `.html` and `.mm`, with an
+  expected result per scenario). Semgrep's `detect-replaceall-sanitization`
+  blocks hand-written entity escaping (`replaceAll('<', '&lt;')`): the
+  generator builds no markup from text (the viewer uses `textContent`) and
+  writes the `.mm` with allowlist numeric references.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

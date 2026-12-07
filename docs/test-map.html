@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mindbridge tests · test map</title>
+<title>Test map</title>
 <style>
   :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --muted: #64748b; --line: #cbd5e1; }
   @media (prefers-color-scheme: dark) {
@@ -59,7 +59,7 @@
 </head>
 <body>
 <header>
-  <h1>Mindbridge tests</h1>
+  <h1 id="title">Test map</h1>
   <input id="search" type="search" placeholder="Search a scenario…" aria-label="Search a scenario">
   <span id="matches" aria-live="polite"></span>
   <button id="expand" type="button">Open all</button>
@@ -85,6 +85,9 @@
   const search = document.getElementById('search');
   const matches = document.getElementById('matches');
   const tree = JSON.parse(document.getElementById('map-data').textContent);
+  // Text reaches the page only as text: no markup is built from it.
+  document.title = tree.text + ' · test map';
+  document.getElementById('title').textContent = tree.text;
   const all = [];
 
   function prepare(node, depth, colour, parent) {

@@ -64,16 +64,14 @@ export function parseOutline(markdown) {
   return root.children[0];
 }
 
-const xml = (text) =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-/** For .mm files, which FreeMind reads best as ASCII: other characters become references. */
-const ascii = (text) =>
-  xml(text).replace(
-    /[^\x20-\x7e]/gu,
+/**
+ * Text for the .mm file, by allowlist: letters, digits, spaces and plain
+ * punctuation stay; every other character (&, <, >, ", accents, symbols)
+ * becomes a numeric character reference, which XML always reads back as text.
+ */
+const encode = (text) =>
+  text.replace(
+    /[^\w ,.:;!?()/+'-]/gu,
     (character) => `&#x${character.codePointAt(0).toString(16)};`,
   );
 
@@ -86,7 +84,7 @@ export function toMindMap(tree) {
   const sizes = [20, 16, 13];
   const write = (node, depth, colour, side) => {
     const pad = '  '.repeat(depth + 1);
-    const attributes = [`TEXT="${ascii(node.text)}"`];
+    const attributes = [`TEXT="${encode(node.text)}"`];
     if (side) attributes.push(`POSITION="${side}"`);
     if (colour) attributes.push(`COLOR="${colour}"`);
     // Open on the layers: their scenarios unfold on a click.
@@ -97,7 +95,7 @@ export function toMindMap(tree) {
       lines.push(`${pad}  <font NAME="SansSerif" SIZE="${sizes[depth]}" BOLD="true"/>`);
     if (node.expected) {
       lines.push(
-        `${pad}  <richcontent TYPE="NOTE"><html><head></head><body><p>${ascii(`Expected: ${node.expected}`)}</p></body></html></richcontent>`,
+        `${pad}  <richcontent TYPE="NOTE"><html><head></head><body><p>${encode(`Expected: ${node.expected}`)}</p></body></html></richcontent>`,
       );
     }
     node.children.forEach((child, index) => {
@@ -116,7 +114,10 @@ export function toMindMap(tree) {
   return `${lines.join('\n')}\n`;
 }
 
-/** A self-contained page: the map as JSON, and a small viewer. */
+/**
+ * A self-contained page: the map as JSON in a script element ("<" escaped, so
+ * no text can close it), and a small viewer that puts text in with textContent.
+ */
 export function toHtml(tree) {
   const data = JSON.stringify(tree).replaceAll('<', '\\u003c');
   return `<!doctype html>
@@ -125,7 +126,7 @@ export function toHtml(tree) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${xml(tree.text)} · test map</title>
+<title>Test map</title>
 <style>
   :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --muted: #64748b; --line: #cbd5e1; }
   @media (prefers-color-scheme: dark) {
@@ -180,7 +181,7 @@ export function toHtml(tree) {
 </head>
 <body>
 <header>
-  <h1>${xml(tree.text)}</h1>
+  <h1 id="title">Test map</h1>
   <input id="search" type="search" placeholder="Search a scenario…" aria-label="Search a scenario">
   <span id="matches" aria-live="polite"></span>
   <button id="expand" type="button">Open all</button>
@@ -206,6 +207,9 @@ export function toHtml(tree) {
   const search = document.getElementById('search');
   const matches = document.getElementById('matches');
   const tree = JSON.parse(document.getElementById('map-data').textContent);
+  // Text reaches the page only as text: no markup is built from it.
+  document.title = tree.text + ' · test map';
+  document.getElementById('title').textContent = tree.text;
   const all = [];
 
   function prepare(node, depth, colour, parent) {

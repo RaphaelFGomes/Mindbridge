@@ -63,7 +63,7 @@
           </node>
           <node TEXT="Secret guard: a password stated in a sentence" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: &quot;the staging password is s3cret!&quot; refused; &quot;the password is in the team vault&quot; saved</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: &#x22;the staging password is s3cret!&#x22; refused; &#x22;the password is in the team vault&#x22; saved</p></body></html></richcontent>
           </node>
           <node TEXT="Secret guard: a lone value its memory's name calls a credential" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -102,7 +102,7 @@
           </node>
           <node TEXT="Delete asks first, or needs --yes" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Asks on a terminal and keeps the memory on &quot;no&quot;; without a terminal, refuses unless --yes</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Asks on a terminal and keeps the memory on &#x22;no&#x22;; without a terminal, refuses unless --yes</p></body></html></richcontent>
           </node>
           <node TEXT="Export: a marked block in AGENTS.md and CLAUDE.md" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -148,7 +148,7 @@
           </node>
           <node TEXT="Project key from git remote, credentials stripped" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: https://user:token@github.com/acme/widgets.git becomes github.com/acme/widgets</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: https://user:token&#x40;github.com/acme/widgets.git becomes github.com/acme/widgets</p></body></html></richcontent>
           </node>
         </node>
       </node>
@@ -161,7 +161,7 @@
         </node>
         <node TEXT="Project and global scopes; type filter" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: A project's list includes global memories unless includeGlobal=false; type narrows it</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: A project's list includes global memories unless includeGlobal&#x3d;false; type narrows it</p></body></html></richcontent>
         </node>
         <node TEXT="Stable pagination with full totals" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
@@ -253,7 +253,7 @@
         <font NAME="SansSerif" SIZE="13" BOLD="true"/>
         <node TEXT="Sign-in key in an httpOnly, SameSite cookie" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The key never reaches page scripts: httpOnly, SameSite=Strict cookie</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The key never reaches page scripts: httpOnly, SameSite&#x3d;Strict cookie</p></body></html></richcontent>
         </node>
         <node TEXT="Rejected and revoked keys; no off-site redirect" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
@@ -383,9 +383,9 @@
       <node TEXT="Mutation &#xb7; Stryker" COLOR="#16a34a" FOLDED="true">
         <edge COLOR="#16a34a" WIDTH="2"/>
         <font NAME="SansSerif" SIZE="13" BOLD="true"/>
-        <node TEXT="6 packages, 100% of mutants killed" COLOR="#16a34a">
+        <node TEXT="6 packages, 100&#x25; of mutants killed" COLOR="#16a34a">
           <edge COLOR="#16a34a" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Every injected bug makes a test fail; below 100%, the job fails</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Every injected bug makes a test fail; below 100&#x25;, the job fails</p></body></html></richcontent>
         </node>
         <node TEXT="Equivalent mutants disabled one by one, with a reason" COLOR="#16a34a">
           <edge COLOR="#16a34a" WIDTH="1"/>
@@ -399,7 +399,7 @@
           <edge COLOR="#16a34a" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: One report per package, from both suites</p></body></html></richcontent>
         </node>
-        <node TEXT="Per-package thresholds; the MCP server at 100%" COLOR="#16a34a">
+        <node TEXT="Per-package thresholds; the MCP server at 100&#x25;" COLOR="#16a34a">
           <edge COLOR="#16a34a" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Under a threshold, the job fails</p></body></html></richcontent>
         </node>
@@ -451,7 +451,7 @@
           <edge COLOR="#9333ea" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Every verdict comes from tool calls and text, with its reason in the report</p></body></html></richcontent>
         </node>
-        <node TEXT="Weekly; fails under a 75% pass rate" COLOR="#9333ea">
+        <node TEXT="Weekly; fails under a 75&#x25; pass rate" COLOR="#9333ea">
           <edge COLOR="#9333ea" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: 6 of 8 or more: green; the summary lists every case that failed</p></body></html></richcontent>
         </node>
