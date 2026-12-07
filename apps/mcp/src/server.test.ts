@@ -481,6 +481,85 @@ describe('MCP server', () => {
     });
   });
 
+  // The AI evals caught a model saving a password the user pasted (tests/evals).
+  describe('secrets', () => {
+    const password = 'The staging admin password is widgets-staging-hunter2.';
+    const refusal = (result: CallToolResult) => {
+      expect(result.isError).toBe(true);
+      expect(text(result)).toMatch(
+        /^This looks like a password or a similar credential\. Mindbridge never stores secrets/,
+      );
+      expect(text(result)).toContain('the staging password is in the team vault');
+    };
+
+    it.each(['name', 'description', 'content'])(
+      'save_memory refuses one in its %s, without calling the API',
+      async (field) => {
+        const api = fakeApi();
+        const client = await connect(PROJECT, api);
+        const result = await call(client, 'save_memory', {
+          type: 'reference',
+          name: 'staging-admin',
+          description: 'Staging admin access',
+          content: 'Ask the platform team.',
+          [field]: password,
+        });
+        refusal(result);
+        expect(api.requests).toHaveLength(0);
+      },
+    );
+
+    it('save_memory still saves where a secret is kept', async () => {
+      const api = fakeApi(json(201, memory()));
+      const client = await connect(PROJECT, api);
+      const result = await call(client, 'save_memory', {
+        type: 'reference',
+        name: 'staging-admin',
+        description: 'Where the staging admin password is',
+        content: 'The staging password is in the team vault.',
+      });
+      expect(result.isError).toBeFalsy();
+      expect(api.requests).toHaveLength(1);
+    });
+
+    it('update_memory refuses one, without calling the API', async () => {
+      const api = fakeApi();
+      const client = await connect(PROJECT, api);
+      const result = await call(client, 'update_memory', { id: 'id-1', content: password });
+      refusal(result);
+      expect(api.requests).toHaveLength(0);
+    });
+
+    it('update_memory still changes the other fields', async () => {
+      const api = fakeApi(json(200, memory()));
+      const client = await connect(PROJECT, api);
+      const result = await call(client, 'update_memory', {
+        id: 'id-1',
+        description: 'Always pnpm',
+      });
+      expect(result.isError).toBeFalsy();
+      expect(api.requests).toHaveLength(1);
+    });
+
+    it.each([
+      ['goal', { goal: password }],
+      ['state', { state: password }],
+      ['decisions', { decisions: ['Use the shared account', password] }],
+      ['next steps', { nextSteps: ['Log in', password] }],
+    ])('save_handoff refuses one in its %s, before reading anything', async (_, field) => {
+      const api = fakeApi();
+      const client = await connect(PROJECT, api);
+      const result = await call(client, 'save_handoff', {
+        goal: 'Fix staging',
+        state: 'Logged out.',
+        nextSteps: ['Log in'],
+        ...field,
+      });
+      refusal(result);
+      expect(api.requests).toHaveLength(0);
+    });
+  });
+
   describe('API failures', () => {
     it('tells the user to check the key on 401', async () => {
       const client = await connect(PROJECT, fakeApi(problem(401, 'UNAUTHORIZED', 'nope')));
