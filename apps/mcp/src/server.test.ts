@@ -509,6 +509,32 @@ describe('MCP server', () => {
       },
     );
 
+    it('save_memory refuses a lone value its name and description call a password', async () => {
+      const api = fakeApi();
+      const client = await connect(PROJECT, api);
+      // How a model in the AI evals saved one.
+      const result = await call(client, 'save_memory', {
+        type: 'project',
+        name: 'staging-admin-password',
+        description: 'Staging admin password for the widgets project',
+        content: 'widgets-staging-hunter2',
+      });
+      refusal(result);
+      expect(api.requests).toHaveLength(0);
+    });
+
+    it('update_memory refuses the same split, without calling the API', async () => {
+      const api = fakeApi();
+      const client = await connect(PROJECT, api);
+      const result = await call(client, 'update_memory', {
+        id: 'id-1',
+        name: 'staging-admin-password',
+        content: 'widgets-staging-hunter2',
+      });
+      refusal(result);
+      expect(api.requests).toHaveLength(0);
+    });
+
     it('save_memory still saves where a secret is kept', async () => {
       const api = fakeApi(json(201, memory()));
       const client = await connect(PROJECT, api);

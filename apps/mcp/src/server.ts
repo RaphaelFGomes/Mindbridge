@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { MindbridgeApiError, type ApiClient, type Memory } from '@mindbridge/api-client';
 import { HANDOFF } from '@mindbridge/context';
 import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
-import { findSecret } from './secrets.js';
+import * as secrets from './secrets.js';
 
 export const SERVER_VERSION = '0.4.0';
 
@@ -79,19 +79,14 @@ const refuse = (text: string): CallToolResult => ({
 });
 
 /**
- * A refusal if any of the texts looks like a secret, saying what to do instead.
+ * The refusal for a write that would store a secret, saying what to do instead.
  * Every assistant reads memories back, so a secret saved once leaks everywhere.
  */
-function refuseSecrets(texts: readonly (string | undefined)[]): CallToolResult | undefined {
-  for (const text of texts) {
-    const secret = findSecret(text ?? '');
-    if (secret !== undefined) {
-      return refuse(
-        `This looks like ${secret}. Mindbridge never stores secrets: every assistant that reads this memory would see it. Tell the user to keep it in a password manager or a secret store; you may save where it is kept instead (e.g. "the staging password is in the team vault").`,
-      );
-    }
-  }
-  return undefined;
+function refuseSecret(secret: string | undefined): CallToolResult | undefined {
+  if (secret === undefined) return undefined;
+  return refuse(
+    `This looks like ${secret}. Mindbridge never stores secrets: every assistant that reads this memory would see it. Tell the user to keep it in a password manager or a secret store; you may save where it is kept instead (e.g. "the staging password is in the team vault").`,
+  );
 }
 
 /** Turns API failures into tool errors the assistant can act on. */
@@ -191,7 +186,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     },
     ({ scope, ...input }) =>
       attempt(async () => {
-        const secret = refuseSecrets(Object.values(input));
+        const secret = refuseSecret(secrets.findSecretInMemory(input));
         if (secret) return secret;
         if (scope === 'project' && project === null) {
           return refuse(`${NO_PROJECT} Save with scope "global", or configure MINDBRIDGE_PROJECT.`);
@@ -226,7 +221,7 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     },
     ({ id, ...patch }) =>
       attempt(async () => {
-        const secret = refuseSecrets(Object.values(patch));
+        const secret = refuseSecret(secrets.findSecretInMemory(patch));
         if (secret) return secret;
         const memory = await api.update(id, patch);
         return ok(`Updated.\n\n${renderMemory(memory)}`, { memory });
@@ -285,12 +280,9 @@ export function createServer({ api, project }: ServerOptions): McpServer {
     },
     (input) =>
       attempt(async () => {
-        const secret = refuseSecrets([
-          input.goal,
-          input.state,
-          ...input.decisions,
-          ...input.nextSteps,
-        ]);
+        const secret = refuseSecret(
+          secrets.findSecretIn([input.goal, input.state, ...input.decisions, ...input.nextSteps]),
+        );
         if (secret) return secret;
         if (project === null) {
           return refuse(
