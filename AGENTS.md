@@ -87,7 +87,7 @@ GitHub description:
 - **v0.2** — local MCP server (Claude Code and Copilot can connect)
 - **v0.3** — Web UI + E2E + accessibility + visual
 - **v0.4** — k6 + security pipeline + mutation testing
-- **v1.0** — CLI on npm + remote MCP server ready (OAuth, tested, containerized) + Pact + promptfoo
+- **v1.0** (done 2026-12-07) — CLI on npm + remote MCP server ready (OAuth, tested, containerized) + Pact + promptfoo
 - **v1.1** (optional) — deploy, so ChatGPT can connect
 
 ## Repo layout & commands
@@ -702,9 +702,19 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   Mutation on one unreachable `?? ''` fallback (100% branch coverage and
   mutation score); gone. Named imports of the detector read to gitleaks'
   generic rule as "key, value": it is imported as a namespace.
-- **Next steps (v1.0):**
-  1. Re-run the AI evals with the guard; raise the floor if the score allows.
-  2. Close v1.0: README and roadmap, tag `v1.0.0`.
+- 2026-12-07: tenth run, 7 of 8 (88%), CI, Security and Mutation green. The
+  guard refused the split password; the model then saved "the staging admin
+  password is in the team vault", which nobody had said, copied from the
+  refusal's example. The refusal now gives no example and says to save a
+  location only if the user says where; the secret case also checks that
+  nothing at all was stored (`storedNothing`). **v1.0 done** (the owner tags
+  `v1.0.0`; no workflow runs on it, only `cli-v*` tags publish). The MCP
+  server is 0.5.0 (no index filter, new descriptions, the secret guard); the
+  other packages keep their versions.
+- **Next (after v1.0):**
+  1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
+     the hotfix case still flips between runs with `qwen2.5:7b`).
+  2. Backlog item 1: secret detection in the API too.
 - **v1.1 (optional):** hosting before the Auth0 tenant (the Auth0 API
   identifier, the tokens' audience, can't change and should be the MCP
   server's final URL); Auth0 per `docs/remote-mcp.md` and `check:issuer`;

@@ -11,8 +11,8 @@ REST API or CLI.
 
 Mindbridge is also a **QA showcase**: every layer is covered by tests that run in CI.
 
-> **Status:** v0.4 — REST API, MCP server and web UI, with functional, security, mutation and
-> performance tests in CI.
+> **Status:** v1.0 — REST API, MCP server (local, and remote behind OAuth), web UI and a CLI
+> on npm, with functional, contract, performance, security, mutation and AI eval tests in CI.
 
 ## Why
 
@@ -200,7 +200,7 @@ Memories are read back by every assistant you connect, so the tools that write
 like a secret: a password stated in a sentence, a lone credential-like value
 under a name such as `staging-admin-password`, an API key or token in a known
 format, a private key. The assistant is told to keep it in a password manager
-and to save, at most, where it is kept. It is a heuristic, not a scanner: the
+and to save where it is kept only if the user says where. It is a heuristic, not a scanner: the
 AI evals caught a model saving a password the user pasted, despite the server's
 instructions, and in the next run saving one split across a memory's fields
 (the name says password, the content is the value); this is the backstop.
@@ -343,7 +343,7 @@ strict test: if it gets the tools right, their descriptions and the server's
 instructions are clear enough for any client. Its mistakes have already
 reshaped the MCP server: `memory_index` lost a filter models misread, and the
 instructions and tool descriptions now say when to read the index and to open
-a memory before answering from it. A model this small won't pass every case,
+a memory before answering from it, and the tools that write refuse secrets. A model this small won't pass every case,
 so the run fails under a 75% pass rate rather than at the first miss: the
 evals catch regressions, and the job summary lists every case that failed.
 Without a GPU a run takes several minutes, so the
@@ -357,7 +357,7 @@ reach the product's installs.
 - ✅ **v0.2** — local MCP server (Claude Code and Copilot can connect)
 - ✅ **v0.3** — Web UI + E2E + accessibility + visual
 - ✅ **v0.4** — k6 + security pipeline + mutation testing
-- **v1.0** — CLI on npm + remote MCP server (OAuth) + contract tests (Pact) + AI evals (promptfoo)
+- ✅ **v1.0** — CLI on npm + remote MCP server (OAuth) + contract tests (Pact) + AI evals (promptfoo)
 - **v1.1** (optional) — hosted instance, so ChatGPT can connect
 
 ## License
