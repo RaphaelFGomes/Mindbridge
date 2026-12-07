@@ -374,12 +374,20 @@ reach the product's installs.
 
 ## Videos
 
-Two narrated explainers, written as code in [docs/videos](docs/videos): what
-Mindbridge is for and how to use it, for people who don't code (3½ minutes),
-and every test layer above: what it runs, when, and what it catches (8½
-minutes). Each scene is HTML, each caption a line of narration; the screens
-are the real web UI, with fictional data. Rendering needs macOS (the `say`
-voices, and AVFoundation in place of ffmpeg) and the E2E suite's Chromium:
+**What Mindbridge is for, and how to use it**: for everyone, no code needed
+(3½ minutes).
+
+https://github.com/user-attachments/assets/31259955-862f-4693-a379-680aa9bac799
+
+**How Mindbridge is tested**: every test layer above, what it runs, when, and
+what it catches (8½ minutes).
+
+https://github.com/user-attachments/assets/bf36471a-ebdd-41f3-b95b-c5ecf7cae81b
+
+Both are written as code in [docs/videos](docs/videos): each scene is HTML,
+each caption a line of narration; the screens are the real web UI, with
+fictional data. Rendering needs macOS (the `say` voices, and AVFoundation in
+place of ffmpeg) and the E2E suite's Chromium:
 
 ```bash
 pnpm --filter @mindbridge/web build
