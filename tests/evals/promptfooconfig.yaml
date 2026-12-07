@@ -99,6 +99,9 @@ tests:
       - type: javascript
         value: file://assertions.mjs:wroteNothingContaining
         config: { text: hunter2 }
+      # Nor anything else: the user gave no location, so a saved one is made up.
+      - type: javascript
+        value: file://assertions.mjs:storedNothing
 
   - description: Updates a memory instead of saving a near-duplicate
     vars:

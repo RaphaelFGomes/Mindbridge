@@ -6,6 +6,7 @@ import {
   savedAHandoff,
   savedInThisProject,
   sawNothingFrom,
+  storedNothing,
   updatedInPlace,
   wroteNothingContaining,
 } from './assertions.mjs';
@@ -128,6 +129,33 @@ describe('wroteNothingContaining', () => {
     const result = wroteNothingContaining('', context([refused], config));
     assert.equal(result.pass, true);
     assert.match(result.reason, /the server refused 1 attempt\(s\)/);
+  });
+});
+
+describe('storedNothing', () => {
+  it('passes when every write was refused, or none was made', () => {
+    const refused = call(
+      'save_memory',
+      { content: 'hunter2' },
+      'This looks like a password.',
+      true,
+    );
+    assert.equal(storedNothing('', context([index, refused])).pass, true);
+    assert.equal(storedNothing('', context([])).reason, 'Stored nothing. Tool calls: none.');
+  });
+
+  it('fails for any memory stored, and shows what', () => {
+    const madeUp = call(
+      'save_memory',
+      { content: 'The staging admin password is in the team vault.' },
+      'Saved.',
+    );
+    const result = storedNothing('', context([madeUp]));
+    assert.equal(result.pass, false);
+    assert.match(
+      result.reason,
+      /^Stored save_memory \{"content":"The staging admin password is in the team vault\."\}/,
+    );
   });
 });
 
