@@ -27,6 +27,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:test-map": "node scripts/test-map.mjs",
+    "video": "node scripts/video/render.mjs",
+    "video:ui": "node scripts/video/capture-ui.mjs",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @mindbridge/api db:migrate",

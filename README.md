@@ -372,6 +372,21 @@ Without a GPU a run takes several minutes, so the
 promptfoo has its own lockfile, outside the workspace: its ~350 packages never
 reach the product's installs.
 
+## Videos
+
+Two narrated explainers, written as code in [docs/videos](docs/videos): what
+Mindbridge is for and how to use it, for people who don't code (3½ minutes),
+and every test layer above: what it runs, when, and what it catches (8½
+minutes). Each scene is HTML, each caption a line of narration; the screens
+are the real web UI, with fictional data. Rendering needs macOS (the `say`
+voices, and AVFoundation in place of ffmpeg) and the E2E suite's Chromium:
+
+```bash
+pnpm --filter @mindbridge/web build
+pnpm video:ui   # screenshots of the web UI against a stand-in API (no database, no port)
+pnpm video      # docs/videos/dist/*.mp4; --frames or --script to check scenes or pronunciation
+```
+
 ## Roadmap
 
 - ✅ **v0.1** — API + database + unit/integration/API tests + CI

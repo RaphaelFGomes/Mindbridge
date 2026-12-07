@@ -137,6 +137,9 @@ docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks,
 docs/test-map.md          the test cases (ID, steps ▸, expected ✓, ⚙ CI job or config, ✋ manual, 🔧 to automate),
                           by layer; `pnpm docs:test-map` writes test-cases.md, .csv and .json, test-map.html and .mm
 scripts/test-map.mjs      that generator: it reads every test (TypeScript parser), with the case IDs it carries
+docs/videos/*.mjs         explainer videos as code: scenes (HTML + theme.css), beats, one caption = one narrated line
+scripts/video/            their renderer (macOS only): Playwright frames, `say` narration, compose.swift (AVFoundation)
+                          muxes the MP4; capture-ui.mjs screenshots the web UI against a stand-in API, no port opened
 ```
 
 | Command                                                                                             | What it does                                                                                                                                                                                                                                                                 |
@@ -157,6 +160,7 @@ scripts/test-map.mjs      that generator: it reads every test (TypeScript parser
 | `pnpm --dir tests/evals install`, then `seed` and `eval`                                            | AI evals, normally run by `evals.yml`: need the API on an empty, throwaway database (`seed` refuses otherwise), `MINDBRIDGE_API_URL`, `MINDBRIDGE_API_KEY` and Ollama on :11434 with the `mindbridge-eval` copy that `evals.yml` creates; `test` checks the assertions alone |
 | `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                                                                                                                       |
 | `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                                                                                                                             |
+| `pnpm video:ui` then `pnpm video`                                                                   | The explainer videos (macOS: `say`, `swiftc`): UI screenshots with fictional data, then every `docs/videos/*.mjs` to `docs/videos/dist/*.mp4` (git-ignored); `--frames` or `--script` to check scenes or pronunciation                                                       |
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check`                                                | Static checks                                                                                                                                                                                                                                                                |
 | `pnpm --filter @mindbridge/api db:generate`                                                         | New migration after a schema change                                                                                                                                                                                                                                          |
 
@@ -738,6 +742,15 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   ID as tags (codemod from the suite's links, 238 calls in 55 files), Vitest
   declares the IDs (`--tags-filter` runs one case), the outline keeps "⚙" for
   CI jobs and configs only.
+- 2026-12-07: two explainer videos, as code (`docs/videos`): what Mindbridge
+  is for, for non-developers (3:33), and every test layer (8:32). No ffmpeg
+  on the machine: AVFoundation composes the MP4 (variable frame rate and
+  constant quality: a bit rate is spent per second, even on a still frame, so
+  the file went from 58 MB to 9). The sandbox forbids listening on a port, so
+  the UI screenshots run the web app's production build in-process (Next.js
+  custom server) and answer the browser's requests through light-my-request;
+  `MINDBRIDGE_API_KEY=" "` keeps `apps/web/.env.local` out. The MP4s are not
+  committed (`dist/`); where to publish them is the owner's call.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).
