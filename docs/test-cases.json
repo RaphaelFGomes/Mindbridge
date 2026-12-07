@@ -1,0 +1,2460 @@
+[
+  {
+    "id": "U-API-01",
+    "title": "The OpenAPI document is the published contract",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Build the app without a database",
+      "Request /openapi.json and compare it with the committed openapi.json"
+    ],
+    "expected": "Served exactly as committed; OpenAPI 3.1; every 4xx documented with its media type; the bearer scheme and a 401 on every /v1 operation; 405-only routes left out",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › serves exactly the committed OpenAPI document (the contract clients are generated from)",
+      "apps/api/src/app.test.ts › serves an OpenAPI 3.1 document describing the public routes",
+      "apps/api/src/app.test.ts › documents every 4xx response with its real media type",
+      "apps/api/src/app.test.ts › keeps 405 routes out of the OpenAPI document",
+      "apps/api/src/app.test.ts › documents the bearer scheme, and a 401, on every /v1 operation"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-02",
+    "title": "Errors are problem details (RFC 9457)",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Request an unknown route, send malformed JSON, invalid fields and unknown body fields"
+    ],
+    "expected": "application/problem+json with status, title and a stable code; a 400 names each invalid field at its path",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › answers unknown routes with a 404 problem",
+      "apps/api/src/app.test.ts › reports field-level validation errors as a 400 problem",
+      "apps/api/src/app.test.ts › rejects malformed JSON with a 400 problem",
+      "apps/api/src/app.test.ts › reports unknown body fields at the body itself",
+      "apps/api/src/errors.test.ts › problem (3 tests)",
+      "apps/api/src/errors.test.ts › HttpProblem factories (1 tests)",
+      "apps/api/src/errors.test.ts › problem titles (1 tests)",
+      "apps/api/src/errors.test.ts › toProblem (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-03",
+    "title": "Undeclared methods get 405 with Allow; hidden routes get 404",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Call a declared route with another method, with and without a body",
+      "Call a route kept out of the document with another method"
+    ],
+    "expected": "A 405 problem with an Allow header, before the body is read; the hidden route answers 404, not 405",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › does not advertise hidden routes through 405 answers",
+      "apps/api/src/app.test.ts › explains a 405 as a problem document",
+      "apps/api/src/app.test.ts › answers %s %s with 405 and Allow: %s",
+      "apps/api/src/app.test.ts › answers 405 before looking at the body (%s)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-04",
+    "title": "Authenticates before validating, and fails closed",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Call /v1 routes without a key, with a forged key and with invalid input",
+      "Make the key store fail"
+    ],
+    "expected": "401 with WWW-Authenticate before any validation; health and docs stay public; when keys can't be checked, 500, never let through",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › API key authentication (5 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-05",
+    "title": "Database failures stay hidden from clients",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Make the database fail during a request"
+    ],
+    "expected": "A generic 500 problem for the client, the details only in the operators' log; unique violations and connection failures recognized",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › hides database failures behind a generic 500 problem",
+      "apps/api/src/app.test.ts › logs unexpected failures for operators, and only those",
+      "apps/api/src/db/errors.test.ts › isUniqueViolation (3 tests)",
+      "apps/api/src/db/errors.test.ts › isConnectionFailure (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-06",
+    "title": "Hardening headers, with Swagger UI still working",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Request API routes and the Swagger UI assets"
+    ],
+    "expected": "Hardening headers on every response; Swagger UI keeps its own caching and CSP, so /docs works",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › security headers (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-07",
+    "title": "API keys: format, SHA-256 hash, display prefix",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Generate keys, hash them, parse bearer headers, validate key names"
+    ],
+    "expected": "mb_ plus 43 characters, never repeated; only a SHA-256 hash and a 12-character prefix are kept; malformed bearer headers rejected",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/modules/api-keys/api-key.test.ts › generateApiKey (2 tests)",
+      "apps/api/src/modules/api-keys/api-key.test.ts › hashApiKey (2 tests)",
+      "apps/api/src/modules/api-keys/api-key.test.ts › displayPrefix (1 tests)",
+      "apps/api/src/modules/api-keys/api-key.test.ts › isWellFormedApiKey (1 tests)",
+      "apps/api/src/modules/api-keys/api-key.test.ts › parseBearerToken (2 tests)",
+      "apps/api/src/modules/api-keys/api-key.test.ts › apiKeyNameSchema (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-08",
+    "title": "Memory input is validated",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Validate names, project keys, text fields, patches, list queries and ids"
+    ],
+    "expected": "Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; a non-UUID id refused before querying; every message in plain words",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/app.test.ts › rejects a non-UUID id before querying",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › memoryNameSchema (2 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › projectKeySchema (2 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › createMemoryBodySchema text fields (2 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › updateMemoryBodySchema (3 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › listMemoriesQuerySchema (3 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › toMemoryDto (1 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › validation messages (1 tests)",
+      "apps/api/src/shared/slug.test.ts › slugSchema (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-09",
+    "title": "The configuration is validated at start-up",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Load the configuration with defaults, string values, and valid and look-alike database URLs"
+    ],
+    "expected": "Defaults applied, PORT coerced; a look-alike URL scheme refused, with an error naming the variable",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/config.test.ts › loadConfig (9 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-API-10",
+    "title": "Admin scripts never print connection secrets",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "API",
+    "steps": [
+      "Run a key command against an unreachable database"
+    ],
+    "expected": "One safe line on stderr and exit 1, without the connection string or query values",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/src/scripts/cli.test.ts › describeFailure (3 tests)",
+      "apps/api/src/scripts/cli.test.ts › runCli (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-01",
+    "title": "The tools describe themselves honestly",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Connect a client; list the tools and read the server's identity"
+    ],
+    "expected": "Every tool and parameter described; honest read-only and destructive hints; structured output for data; the package version announced",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/server.test.ts › exposes the memory tools with honest hints and usage instructions",
+      "apps/mcp/src/server.test.ts › announces itself with the package version",
+      "apps/mcp/src/server.test.ts › describes every tool and parameter, since assistants choose tools by reading them",
+      "apps/mcp/src/server.test.ts › declares honest behaviour hints for every tool",
+      "apps/mcp/src/server.test.ts › declares structured output for every tool that returns data"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-02",
+    "title": "The descriptions answer the mistakes the AI evals caught",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Read the instructions and the descriptions of memory_index and save_memory",
+      "Call memory_index with the old type filter"
+    ],
+    "expected": "\"Before your first answer\", \"lines are summaries\", \"check the index before saving\"; the old filter ignored, the full index returned",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/server.test.ts › steers assistants away from the mistakes the AI evals caught",
+      "apps/mcp/src/server.test.ts › lists everything, even for a client that still sends the old type filter"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-03",
+    "title": "memory_index lists this project's and the global memories",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Call memory_index in a project, across several pages, and outside any project"
+    ],
+    "expected": "One line per memory, this project first, then global; every page followed; outside a project, global only, with a hint",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/format.test.ts › renderIndex (4 tests)",
+      "apps/mcp/src/server.test.ts › lists the project plus global memories, authenticated with the API key",
+      "apps/mcp/src/server.test.ts › follows pagination to the end",
+      "apps/mcp/src/server.test.ts › shows only global memories when no project is detected"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-04",
+    "title": "save_memory puts a fact in the right scope",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Save with the default scope and the global one, in and outside a project"
+    ],
+    "expected": "This project by default, global when asked; a project memory outside a project refused without calling the API",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/server.test.ts › saves into the current project by default",
+      "apps/mcp/src/server.test.ts › saves a global memory when asked",
+      "apps/mcp/src/server.test.ts › still saves global memories when no project is detected",
+      "apps/mcp/src/server.test.ts › refuses a project memory when no project is detected, without calling the API"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-05",
+    "title": "get_memory, update_memory and delete_memory",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Read a memory, patch one field, delete it, read an unknown id"
+    ],
+    "expected": "The memory in full; only the given fields sent; deleted; an unknown id points to memory_index",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/format.test.ts › renderMemory (2 tests)",
+      "apps/mcp/src/server.test.ts › get_memory, update_memory and delete_memory (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-06",
+    "title": "save_handoff replaces the project's handoff",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Save a handoff, then another; try without a project and without a next step"
+    ],
+    "expected": "The first creates it, the next replaces it whatever its type; a goal, a state and a next step required; needs a project",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/format.test.ts › renderHandoff (2 tests)",
+      "apps/mcp/src/format.test.ts › handoffDescription (2 tests)",
+      "apps/mcp/src/server.test.ts › save_handoff (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-07",
+    "title": "API failures become tool errors the assistant can act on",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Make the API answer 400, 401, 409, a gateway error and a proxy page, then go down"
+    ],
+    "expected": "401: check the key · 409: use update_memory · 400: the field errors · down: where it tried; bugs are not disguised as API errors",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/server.test.ts › explains how to recover from a duplicate name",
+      "apps/mcp/src/server.test.ts › relays field-level validation errors",
+      "apps/mcp/src/server.test.ts › API failures (6 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-08",
+    "title": "Secret guard: token formats and private keys",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Check texts with Mindbridge, GitHub, GitLab, npm, Slack and AWS keys, a private key, and shorter look-alikes"
+    ],
+    "expected": "Each recognized, by kind; the look-alikes not",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/secrets.test.ts › findSecret: token formats (5 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-09",
+    "title": "Secret guard: a password stated in a sentence",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Check sentences with each credential word, verb and sign, and sentences saying where a secret is kept"
+    ],
+    "expected": "\"the staging password is s3cret!\" flagged; \"the password is in the team vault\" not; the heuristic's limits documented",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/secrets.test.ts › findSecret: a credential stated in a sentence (5 tests)",
+      "apps/mcp/src/secrets.test.ts › findSecret: what is not a secret (2 tests)",
+      "apps/mcp/src/secrets.test.ts › findSecret: credential words written several ways (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-10",
+    "title": "Secret guard: a lone value its memory's name calls a credential",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Check a memory named staging-admin-password whose content is widgets-staging-hunter2"
+    ],
+    "expected": "Flagged, on save and on update; prose, short values and values nothing calls a credential not",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/secrets.test.ts › findSecretInMemory (7 tests)",
+      "apps/mcp/src/server.test.ts › save_memory refuses a lone value its name and description call a password",
+      "apps/mcp/src/server.test.ts › update_memory refuses the same split, without calling the API"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-11",
+    "title": "The writing tools refuse a secret before reaching the API",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Call save_memory, update_memory and save_handoff with a secret in each field"
+    ],
+    "expected": "A refusal saying to keep it in a password manager, and no API call; other writes unaffected",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/secrets.test.ts › findSecretIn (2 tests)",
+      "apps/mcp/src/server.test.ts › save_memory refuses one in its %s, without calling the API",
+      "apps/mcp/src/server.test.ts › save_memory still saves where a secret is kept",
+      "apps/mcp/src/server.test.ts › update_memory refuses one, without calling the API",
+      "apps/mcp/src/server.test.ts › update_memory still changes the other fields",
+      "apps/mcp/src/server.test.ts › save_handoff refuses one in its %s, before reading anything"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-12",
+    "title": "Remote: protected resource metadata (RFC 9728)",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Fetch the metadata at both well-known paths, with and without a required scope"
+    ],
+    "expected": "The resource and its authorization server described; scopes listed only when required",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/http-app.test.ts › Protected Resource Metadata (RFC 9728) (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-13",
+    "title": "Remote: bearer challenges",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Call without a token, with malformed headers, with the scheme in any case, with refused tokens, with a failing check"
+    ],
+    "expected": "401 with WWW-Authenticate pointing to the metadata; why a token was refused; unexpected failures logged, never leaked",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/http-app.test.ts › bearer tokens (6 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-14",
+    "title": "Remote: only the owner's token gets in",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Verify the owner's token, a skewed clock, an unknown key, another subject, a missing scope, malformed claims"
+    ],
+    "expected": "Only the owner's token, signed with the issuer's keys, for this server and scope, accepted (30 s skew); infrastructure failures not blamed on the token",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/oauth.test.ts › createTokenVerifier (11 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-15",
+    "title": "Remote: authorization server discovery",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Discover the metadata of an issuer at the root and under a path; fail a request; break the key set"
+    ],
+    "expected": "RFC 8414, then OpenID Connect; another issuer's metadata refused; keys fetched on the first token, a failed fetch retried",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/oauth.test.ts › metadataUrls (2 tests)",
+      "apps/mcp/src/oauth.test.ts › discoverJwksUri (4 tests)",
+      "apps/mcp/src/oauth.test.ts › discoveredKeys (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-16",
+    "title": "Remote: transport rules",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Call from unknown and allowed browser origins, send a preflight, a GET and malformed JSON"
+    ],
+    "expected": "Unknown origins get 403 (DNS rebinding); CORS only for allowed ones; stateless, POST only; a JSON-RPC error for bad JSON",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/http-app.test.ts › transport rules (5 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-17",
+    "title": "Remote: the same tools as stdio, nothing cached",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "List and call the tools over HTTP"
+    ],
+    "expected": "The stdio server's tools, calling the API with the service key; responses marked no-store",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/http-app.test.ts › MCP over HTTP (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-18",
+    "title": "Remote: the settings are validated",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Load the remote settings with defaults, every option, empty and invalid values"
+    ],
+    "expected": "localhost by default; endpoint, issuer and owner required; bad URLs, ports and log levels refused",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/http-config.test.ts › loadHttpConfig (9 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-MCP-19",
+    "title": "Provider check (check:issuer)",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "MCP server",
+    "steps": [
+      "Check authorization servers with and without each requirement"
+    ],
+    "expected": "One line per requirement: PKCE S256, client registration (dynamic or metadata documents), the issuer; what is missing named",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/check-issuer.test.ts › checkIssuer (5 tests)",
+      "apps/mcp/src/check-issuer.test.ts › formatChecks (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-01",
+    "title": "Help, version and exit codes",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Run --version, --help, no command, an unknown option, no key, a rejected key, an unreachable API"
+    ],
+    "expected": "Help works without a key, wrapped to the terminal; exit 0 success, 1 failure, 2 usage or configuration error",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/io.test.ts › CliError (1 tests)",
+      "apps/cli/src/main.test.ts › command line (8 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-02",
+    "title": "index lists this project's memories, then the global ones",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Run index in and outside a project, with --type and --json"
+    ],
+    "expected": "This project first, then global; an empty section says so; outside a project, global only, with a hint on stderr",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › lists this project's memories, then the global ones",
+      "apps/cli/src/main.test.ts › filters by type and prints JSON",
+      "apps/cli/src/main.test.ts › says so when a section is empty",
+      "apps/cli/src/main.test.ts › shows only global memories outside a project, with a hint on stderr",
+      "apps/cli/src/main.test.ts › filters global memories by type outside a project"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-03",
+    "title": "The project comes from the flag, the environment or git",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Run with --project, with MINDBRIDGE_PROJECT, and with only a git remote"
+    ],
+    "expected": "--project wins over MINDBRIDGE_PROJECT, which wins over the git remote",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › takes the project from --project, then MINDBRIDGE_PROJECT, then the git remote"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-04",
+    "title": "get prints a memory",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Get by name, by id in any case, a global one, an unknown name"
+    ],
+    "expected": "The memory in full; falls back to a global one, and --global looks only there; an unknown name fails",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › get (5 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-05",
+    "title": "save stores a fact",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Save in a project, a global one from stdin, outside a project, an invalid one, a duplicate"
+    ],
+    "expected": "Saved in the right scope, said in the confirmation; field errors one per line; a taken name reported",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › save (6 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-06",
+    "title": "update changes only what is given",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Update one field; rename, retype and pipe the content; ask for no change"
+    ],
+    "expected": "Only the given fields sent; nothing to change is a usage error",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › update (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-07",
+    "title": "delete asks first",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Delete on a terminal, answer no, run without a terminal, use --global"
+    ],
+    "expected": "Asks, and keeps the memory on \"no\"; without a terminal, refuses unless --yes; --global looks only there",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.test.ts › delete (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-08",
+    "title": "handoff prints a card to paste into another assistant",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Run handoff with and without a saved handoff, in a git repository, with --json"
+    ],
+    "expected": "The session, the repository (branch, changes, last commits), then every memory; still helps without a handoff; needs a project",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/format.test.ts › formatHandoff (3 tests)",
+      "apps/cli/src/git.test.ts › gitSnapshot (4 tests)",
+      "apps/cli/src/main.test.ts › handoff (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-09",
+    "title": "export writes the memories into the agents' files",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Export in an empty repository, one with tool files, with targets, with --check, outside a repository"
+    ],
+    "expected": "A marked block in AGENTS.md and the files of the tools in use; only the block changes; --check fails when a file is out of date",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/export.test.ts › renderBlock (3 tests)",
+      "apps/cli/src/export.test.ts › mergeBlock (4 tests)",
+      "apps/cli/src/export.test.ts › planExport and applyPlan (9 tests)",
+      "apps/cli/src/git.test.ts › repositoryRoot (2 tests)",
+      "apps/cli/src/main.test.ts › export (6 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-CLI-10",
+    "title": "Broken markers fail before anything is written",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "CLI",
+    "steps": [
+      "Export when one of the files has broken or duplicated markers"
+    ],
+    "expected": "It fails, and no file is touched",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/export.test.ts › refuses %s",
+      "apps/cli/src/export.test.ts › fails before writing anything when a file has broken markers"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-01",
+    "title": "Filters and pagination",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Parse URL filters, build the list query and page links, map a rejected filter"
+    ],
+    "expected": "URL filters become the API query (includeGlobal only with a project, pages of 20); a rejected project filter shown on its field",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/filters.test.ts › parseFilters (4 tests)",
+      "apps/web/src/lib/filters.test.ts › toListQuery (2 tests)",
+      "apps/web/src/lib/filters.test.ts › pageHref (1 tests)",
+      "apps/web/src/lib/filters.test.ts › toFilterProblem (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-02",
+    "title": "Form payloads, and API errors on the right field",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Build create and edit payloads; map API errors back onto the form"
+    ],
+    "expected": "Only editable fields sent; a duplicate name or invalid field shown under that field; anything else as a general message",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/memory-form.test.ts › payloads (5 tests)",
+      "apps/web/src/lib/memory-form.test.ts › toFormState (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-03",
+    "title": "A nonce-based Content Security Policy",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Build the policy for production and for development; create nonces"
+    ],
+    "expected": "Scripts run only with the request's nonce; no eval or inline code; plugins, workers, framing and foreign forms blocked",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/csp.test.ts › contentSecurityPolicy (production) (4 tests)",
+      "apps/web/src/lib/csp.test.ts › contentSecurityPolicy (development) (1 tests)",
+      "apps/web/src/lib/csp.test.ts › createNonce (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-04",
+    "title": "Safe redirect after signing in",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Resolve next= values on this site, off-site and protocol-relative"
+    ],
+    "expected": "Only paths on this site are followed; anything else falls back to the list",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/navigation.test.ts › safeNextPath (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-05",
+    "title": "The sign-in key over the configured one",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Resolve credentials with and without a signed-in key and MINDBRIDGE_API_KEY"
+    ],
+    "expected": "The signed-in key first, then the configured key, trimmed",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/credentials.test.ts › resolveCredentials (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-WEB-06",
+    "title": "Dates and styles render the same on every machine",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Web UI logic",
+    "steps": [
+      "Format dates under other locales and time zones; merge Tailwind classes"
+    ],
+    "expected": "Dates in UTC and en-US whatever the machine; later classes win",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/utils.test.ts › formatDate (1 tests)",
+      "apps/web/src/lib/utils.test.ts › cn (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-PKG-01",
+    "title": "API client: requests and pagination",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Shared packages",
+    "steps": [
+      "Call every operation of the client against a fake API"
+    ],
+    "expected": "The key as a bearer token; one page with its total, or every page with listAll; create, update and delete sent as specified",
+    "status": "Automated",
+    "automatedBy": [
+      "packages/api-client/src/client.test.ts › createApiClient (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-PKG-02",
+    "title": "API client: errors",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Shared packages",
+    "steps": [
+      "Make the API answer problem details, a proxy page, an empty error, and be unreachable"
+    ],
+    "expected": "Errors carry status, code, detail and field errors; a non-JSON error keeps its HTTP status; an unreachable API is reported with its URL",
+    "status": "Automated",
+    "automatedBy": [
+      "packages/api-client/src/client.test.ts › errors (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-PKG-03",
+    "title": "Client configuration says how to get a key",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Shared packages",
+    "steps": [
+      "Load the client configuration without a key, with a malformed one, and with each override"
+    ],
+    "expected": "The local API by default; a project override normalized; a missing or malformed key explained, for the MCP server and the CLI alike",
+    "status": "Automated",
+    "automatedBy": [
+      "packages/context/src/config.test.ts › loadConfig (9 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-PKG-04",
+    "title": "The project key comes from the git remote, credentials stripped",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Shared packages",
+    "steps": [
+      "Normalize remotes with credentials; detect the project with and without an origin, outside git"
+    ],
+    "expected": "https://user:token@github.com/acme/widgets.git becomes github.com/acme/widgets; no origin or no repository gives none",
+    "status": "Automated",
+    "automatedBy": [
+      "packages/context/src/git-remote.test.ts › normalizeGitRemote (3 tests)",
+      "packages/context/src/git-remote.test.ts › detectProject (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "U-PKG-05",
+    "title": "The handoff's name and type are pinned",
+    "group": "Functional",
+    "layer": "Unit · Vitest",
+    "area": "Shared packages",
+    "steps": [
+      "Read the HANDOFF constant"
+    ],
+    "expected": "The name and type handoffs were saved with, so existing ones are still found",
+    "status": "Automated",
+    "automatedBy": [
+      "packages/context/src/handoff.test.ts › HANDOFF (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-01",
+    "title": "Create a memory",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "POST project and global memories to the API on a real Postgres; send invalid and unknown fields"
+    ],
+    "expected": "201 with Location; global when project is omitted; text trimmed; 400 for invalid or unknown fields",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › creates a project memory and points Location at it",
+      "apps/api/test/integration/memories.test.ts › creates a global memory when project is omitted",
+      "apps/api/test/integration/memories.test.ts › trims description and content",
+      "apps/api/test/integration/memories.test.ts › returns 400 when %s",
+      "apps/api/test/integration/memories.test.ts › returns 400 for unknown fields"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-02",
+    "title": "Names are unique within a scope",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "Create and rename memories onto names taken in the same scope and in another one"
+    ],
+    "expected": "409 in the same scope, on create and on rename; allowed in another scope",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › returns 409 when the name already exists in the same project",
+      "apps/api/test/integration/memories.test.ts › returns 409 when a global name is reused globally",
+      "apps/api/test/integration/memories.test.ts › allows the same name in different scopes",
+      "apps/api/test/integration/memories.test.ts › returns 409 when renaming onto an existing name in the same scope"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-03",
+    "title": "Read a memory",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "GET a memory by id, and an unknown id"
+    ],
+    "expected": "200 with the memory; 404 for an unknown id",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › GET /v1/memories/:id (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-04",
+    "title": "List memories: scopes, filters, pagination",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "List unfiltered, by project with and without globals, by type, page by page, with invalid queries"
+    ],
+    "expected": "Ordered by name; a project's list includes globals unless includeGlobal=false; pages never overlap and report the full total; invalid queries 400",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › GET /v1/memories (6 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-05",
+    "title": "Update a memory",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "PATCH the given fields, an empty patch, an unknown id"
+    ],
+    "expected": "Only the given fields change and updatedAt moves; an empty patch 400; an unknown id 404",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › returns 404 for an unknown id",
+      "apps/api/test/integration/memories.test.ts › updates the given fields and bumps updatedAt",
+      "apps/api/test/integration/memories.test.ts › returns 400 for an empty patch",
+      "apps/api/test/integration/memories.test.ts › returns 404 for an unknown id",
+      "apps/api/test/integration/memories.test.ts › returns 404 for an unknown id"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-06",
+    "title": "Delete a memory",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "DELETE a memory, then an unknown id"
+    ],
+    "expected": "204, then 404 on reading it; an unknown id 404",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › DELETE /v1/memories/:id (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-07",
+    "title": "API keys: issue, revoke, last use",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "Create, use, list and revoke keys; reuse a name"
+    ],
+    "expected": "A revoked key fails on the next request; only a hash and a prefix stored, never listed; last use written at most once a minute; one active key per name",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/api-keys.test.ts › API keys (8 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-08",
+    "title": "Health reflects the database",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "GET /health with the database up, then unreachable"
+    ],
+    "expected": "200 ok, then 503 degraded",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/health.test.ts › GET /health (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "INT-09",
+    "title": "Migrations re-run safely",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "Apply the migrations on a database with data, then again"
+    ],
+    "expected": "The second run is a no-op, and the data survives",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/migrations.test.ts › database migrations (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-01",
+    "title": "Every response is checked against the OpenAPI document",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Run every API test through the contract oracle; read /openapi.json and /docs"
+    ],
+    "expected": "Status, media type and body match the published schema in every test; OpenAPI 3.1, every operation with a summary, a tag and its errors; Swagger UI at /docs",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/openapi.spec.ts › is OpenAPI 3.1 with a title and a version",
+      "tests/api/specs/openapi.spec.ts › gives every operation a summary, a tag and documented error responses",
+      "tests/api/specs/openapi.spec.ts › is browsable through Swagger UI at /docs",
+      "tests/api/support/contract.ts"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-02",
+    "title": "API keys at the door",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Call the built API without a key, with a forged key, with the run's key, and its public paths"
+    ],
+    "expected": "401 without a valid key, before the body is read; served with the run's key; health and docs need none",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/auth.spec.ts › rejects requests without an API key",
+      "tests/api/specs/auth.spec.ts › rejects a forged key before validating the body",
+      "tests/api/specs/auth.spec.ts › accepts the test run key",
+      "tests/api/specs/auth.spec.ts › does not require a key for ${path}"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-03",
+    "title": "Client errors",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Send invalid bodies, duplicates, empty patches, unknown and malformed ids, undeclared methods and routes"
+    ],
+    "expected": "400, 404, 405 with Allow and 409, each a problem document with a stable code; a malformed id never reaches the database",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/memories.errors.spec.ts › POST /v1/memories returns 400 when ${scenario}",
+      "tests/api/specs/memories.errors.spec.ts › POST /v1/memories returns 409 for a duplicate name in the same scope",
+      "tests/api/specs/memories.errors.spec.ts › PATCH /v1/memories/:id returns 400 for an empty patch",
+      "tests/api/specs/memories.errors.spec.ts › unknown ids return 404 on read, update and delete",
+      "tests/api/specs/memories.errors.spec.ts › a malformed id returns 400 instead of reaching the database",
+      "tests/api/specs/memories.errors.spec.ts › undeclared methods return 405 with an Allow header",
+      "tests/api/specs/memories.errors.spec.ts › unknown routes return a 404 problem"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-04",
+    "title": "A memory's whole lifecycle, on a healthy API",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Check health; create a memory, find it, update it, delete it"
+    ],
+    "expected": "Health up with its database; the memory created, listed, updated, deleted, then 404",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/health.spec.ts › GET /health reports the API and its database as up",
+      "tests/api/specs/memories.lifecycle.spec.ts › a memory can be created, found, updated and deleted"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-05",
+    "title": "Scoping: no leaks between projects",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Create memories in two projects and globally; list from each project, by type, page by page"
+    ],
+    "expected": "A project never sees another's memories; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/memories.scoping.spec.ts › project memories do not leak into other projects",
+      "tests/api/specs/memories.scoping.spec.ts › global memories are visible from every project unless excluded",
+      "tests/api/specs/memories.scoping.spec.ts › the same name can be reused in another scope",
+      "tests/api/specs/memories.scoping.spec.ts › lists can be filtered by type",
+      "tests/api/specs/memories.scoping.spec.ts › pagination is stable, ordered by name and reports the full total"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-06",
+    "title": "Concurrency: one winner per name",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Fire parallel creates, then parallel renames, onto one name"
+    ],
+    "expected": "Exactly one succeeds; the others get 409",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/memories.concurrency.spec.ts › parallel creates with the same name yield exactly one memory",
+      "tests/api/specs/memories.concurrency.spec.ts › parallel renames onto the same name let exactly one win"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-07",
+    "title": "The MCP server over stdio, against the real API",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Start the built server as a client would; list the tools, save, read, update and delete; start it without a key"
+    ],
+    "expected": "What the tools save is what the API stores, in the git remote's project; a rejected key is a tool error; no key, no start, with how to get one",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/mcp.spec.ts › offers the memory tools",
+      "tests/api/specs/mcp.spec.ts › a memory saved through MCP is stored by the API in the current project",
+      "tests/api/specs/mcp.spec.ts › what the API stores is what memory_index and get_memory return",
+      "tests/api/specs/mcp.spec.ts › updates and deletes made through MCP reach the API",
+      "tests/api/specs/mcp.spec.ts › detects the project from the git remote of its working directory",
+      "tests/api/specs/mcp.spec.ts › reports a rejected API key as a tool error the assistant can act on",
+      "tests/api/specs/mcp.spec.ts › refuses to start without an API key and says how to get one"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-08",
+    "title": "The remote MCP server, with OAuth, against the real API",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Start the HTTP server with a local authorization server; call without a token, with the owner's, with others, from another origin"
+    ],
+    "expected": "Without a token, pointed step by step to the sign-in; the owner's token works and its saves reach the API; any other token refused; other origins 403",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/mcp-http.spec.ts › a client without a token is pointed, step by step, to where it can get one",
+      "tests/api/specs/mcp-http.spec.ts › with the owner's token, the tools work and what they save is stored by the API",
+      "tests/api/specs/mcp-http.spec.ts › refuses every token that is not a valid one for its owner",
+      "tests/api/specs/mcp-http.spec.ts › refuses web pages from other origins, even with a valid token (DNS rebinding)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-09",
+    "title": "The built CLI, end to end",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Run the built CLI against the API: save, index, get, update from stdin, delete, handoff, export"
+    ],
+    "expected": "It stores and prints what the API holds; the project from the git remote; a rejected key explained; a handoff saved through MCP is what it prints; --check sees later changes",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/api/specs/cli.spec.ts › a memory saved with the CLI is stored by the API in the current project",
+      "tests/api/specs/cli.spec.ts › index and get print what the API stores",
+      "tests/api/specs/cli.spec.ts › update takes the content from stdin",
+      "tests/api/specs/cli.spec.ts › delete needs --yes without a terminal to ask on",
+      "tests/api/specs/cli.spec.ts › without MINDBRIDGE_PROJECT, the project comes from the git remote",
+      "tests/api/specs/cli.spec.ts › a rejected key fails with the API explanation",
+      "tests/api/specs/cli.spec.ts › a handoff saved through MCP is what the CLI prints, and a new one replaces it",
+      "tests/api/specs/cli.spec.ts › export writes the memories into the repository, and --check sees later changes"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BB-10",
+    "title": "Schemathesis fuzzes every operation",
+    "group": "Functional",
+    "layer": "API black box · Playwright + Schemathesis",
+    "area": "",
+    "steps": [
+      "Generate requests for every operation from the OpenAPI document and run all checks"
+    ],
+    "expected": "No server error, and every response conforms to the schema",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Schemathesis (OpenAPI-driven fuzzing)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "CT-01",
+    "title": "The CLI's contract with the API",
+    "group": "Functional",
+    "layer": "Contract · Pact",
+    "area": "",
+    "steps": [
+      "Run the CLI's real commands against Pact's mock server; record the contract"
+    ],
+    "expected": "7 interactions: list, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/cli/src/main.pact.ts › mindbridge-cli → mindbridge-api (7 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "CT-02",
+    "title": "The MCP server's contract with the API",
+    "group": "Functional",
+    "layer": "Contract · Pact",
+    "area": "",
+    "steps": [
+      "Call the server's real tools through an MCP client against Pact's mock server"
+    ],
+    "expected": "8 interactions: the tools' requests, and the 404 and 409 the hints rely on",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/mcp/src/server.pact.ts › mindbridge-mcp → mindbridge-api (8 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "CT-03",
+    "title": "The web UI's contract with the API",
+    "group": "Functional",
+    "layer": "Contract · Pact",
+    "area": "",
+    "steps": [
+      "Drive the API client with the functions that shape the pages' requests"
+    ],
+    "expected": "9 interactions: sign-in check, filtered list, view, create, edit, delete, field error, name conflict",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/web/src/lib/api.pact.ts › mindbridge-web → mindbridge-api (9 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "CT-04",
+    "title": "The real API honours every contract",
+    "group": "Functional",
+    "layer": "Contract · Pact",
+    "area": "",
+    "steps": [
+      "Replay every recorded interaction against the real API, on a real database, with provider states"
+    ],
+    "expected": "Every interaction matches",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/contract/provider.test.ts › mindbridge-api honours its consumers' contracts (1 tests)",
+      ".github/workflows/ci.yml › Consumers record their contracts; the real API verifies them"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-01",
+    "title": "Visitors sign in and come back to their page",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Open a page signed out; sign in; open the home page"
+    ],
+    "expected": "Sent to the login page (with a typed body), then back where they were going; the home page goes to the list",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › redirects to the login page with a typed body (ZAP 10019)",
+      "tests/e2e/specs/auth.spec.ts › sends visitors to the login page and back to where they were going",
+      "tests/e2e/specs/memories.spec.ts › the home page goes straight to the list"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-02",
+    "title": "The key never reaches page scripts",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Sign in; read the session cookie and document.cookie"
+    ],
+    "expected": "An httpOnly, SameSite=Strict cookie that scripts cannot read",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › keeps the key in an httpOnly, SameSite=Strict cookie out of JavaScript reach"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-03",
+    "title": "Bad keys are refused with an explanation",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Sign in with a value that is not a key, then with a well-formed unknown key"
+    ],
+    "expected": "Each refused on the login page, saying why",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › rejects (2 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-04",
+    "title": "No redirect off-site after signing in",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Sign in with next= pointing to another site"
+    ],
+    "expected": "Stays on this site",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › never redirects off-site after signing in"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-05",
+    "title": "Sign-out and revoked keys end the session",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Sign out; then sign in and revoke the key"
+    ],
+    "expected": "Back to the login page; a revoked key ends the session with an explanation",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › signing out ends the session",
+      "tests/e2e/specs/auth.spec.ts › a revoked key ends the session with an explanation"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-06",
+    "title": "Create a memory and find it",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Fill the new-memory form for a project; filter the list by that project"
+    ],
+    "expected": "The memory appears in the filtered list",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › creates a project memory and finds it with the project filter"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-07",
+    "title": "Validation keeps the input",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Submit the form with an invalid field, then with a name taken in its scope"
+    ],
+    "expected": "Every field keeps its value; focus on the invalid field; the error next to it, the duplicate name on the name field",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › keeps every field after a validation error and focuses the invalid one",
+      "tests/e2e/specs/memories.spec.ts › points out a duplicate name on the name field"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-08",
+    "title": "Edit a memory",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Open a memory, edit its fields, save"
+    ],
+    "expected": "The memory page shows the new values",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › edits a memory"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-09",
+    "title": "Delete only after confirmation",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Click delete; press Escape; delete again and confirm"
+    ],
+    "expected": "Escape cancels and keeps the memory; confirming deletes it",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › deletes only after confirmation, and Escape cancels"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-10",
+    "title": "Long lists and invalid filters",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Open a list longer than a page; filter by an invalid project"
+    ],
+    "expected": "Pages to the end; the invalid filter explained instead of an error page",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › paginates long lists",
+      "tests/e2e/specs/memories.spec.ts › explains an invalid project filter instead of failing"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-11",
+    "title": "Not-found pages",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Open an unknown id and a malformed one"
+    ],
+    "expected": "A not-found page for both",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › shows a not-found page for unknown or malformed ids"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-12",
+    "title": "Works without JavaScript",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "With JavaScript off: create a memory, trigger a validation error, filter the list"
+    ],
+    "expected": "Each works; the input is kept on errors",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/no-javascript.spec.ts › Without JavaScript (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-13",
+    "title": "Security headers and a nonce CSP on every page",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Open every page, the login page included; collect headers and CSP violation reports"
+    ],
+    "expected": "The hardening headers on every page; no CSP violation",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/security-headers.spec.ts › Security headers (3 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "E2E-14",
+    "title": "The same flows in Firefox and Safari's engine",
+    "group": "Functional",
+    "layer": "End to end · Playwright",
+    "area": "",
+    "steps": [
+      "Run the E2E suite in Firefox and WebKit"
+    ],
+    "expected": "The same results as in Chromium",
+    "status": "To automate",
+    "automatedBy": [],
+    "notes": "Add Firefox and WebKit projects to tests/e2e/playwright.config.ts for the functional specs; screenshots stay on Chromium"
+  },
+  {
+    "id": "RA-01",
+    "title": "Claude Code uses the local MCP server",
+    "group": "Functional",
+    "layer": "Real assistants · by hand",
+    "area": "",
+    "steps": [
+      "Add the server as the README says; ask a question a memory answers; ask it to remember a fact"
+    ],
+    "expected": "The tools are listed; the answer comes from the memory; the new fact shows in the web UI",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Needs the real app and an account; the same protocol, with a real MCP client, is automated in BB-07"
+  },
+  {
+    "id": "RA-02",
+    "title": "GitHub Copilot in VS Code uses the local MCP server",
+    "group": "Functional",
+    "layer": "Real assistants · by hand",
+    "area": "",
+    "steps": [
+      "Add the server to VS Code's MCP settings; ask a question a memory answers; save a fact"
+    ],
+    "expected": "The tools are listed; the answer comes from the memory; the fact is stored",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Needs the real editor and a Copilot account; the protocol is automated in BB-07"
+  },
+  {
+    "id": "RA-03",
+    "title": "Cursor uses the local MCP server",
+    "group": "Functional",
+    "layer": "Real assistants · by hand",
+    "area": "",
+    "steps": [
+      "Add the server to Cursor's MCP settings; ask a question a memory answers"
+    ],
+    "expected": "The tools are listed; the answer comes from the memory",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Needs the real app; the protocol is automated in BB-07"
+  },
+  {
+    "id": "RA-04",
+    "title": "ChatGPT through the remote server",
+    "group": "Functional",
+    "layer": "Real assistants · by hand",
+    "area": "",
+    "steps": [
+      "Host the remote server; set up Auth0 as docs/remote-mcp.md says; add it as a connector in ChatGPT"
+    ],
+    "expected": "ChatGPT signs in, lists the tools, reads and saves memories",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Needs a hosted server and an authorization server (optional v1.1); the OAuth flow runs against a local authorization server in BB-08"
+  },
+  {
+    "id": "RA-05",
+    "title": "An exploratory session on the web UI",
+    "group": "Functional",
+    "layer": "Real assistants · by hand",
+    "area": "",
+    "steps": [
+      "Thirty minutes with one charter, e.g. \"break the memory forms and filters\"; note what surprises"
+    ],
+    "expected": "Each finding logged as an issue or turned into a test",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Exploratory testing finds what no script was written for"
+  },
+  {
+    "id": "A11Y-01",
+    "title": "The list in every state",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Run axe on the list, the empty list and the list with an invalid filter"
+    ],
+    "expected": "No WCAG 2.2 AA violation",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/accessibility.spec.ts › memories list",
+      "tests/e2e/specs/accessibility.spec.ts › empty list",
+      "tests/e2e/specs/accessibility.spec.ts › list with an invalid filter"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "A11Y-02",
+    "title": "The forms, before and after an error",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Run axe on the new-memory form before and after a validation error, and on the memory page and edit form"
+    ],
+    "expected": "No violation; each error tied to its field",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/accessibility.spec.ts › new memory form, before and after a validation error",
+      "tests/e2e/specs/accessibility.spec.ts › memory page and edit form"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "A11Y-03",
+    "title": "The delete dialog and the not-found page",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Run axe with the delete dialog open, and on the not-found page"
+    ],
+    "expected": "No violation",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/accessibility.spec.ts › delete confirmation dialog",
+      "tests/e2e/specs/accessibility.spec.ts › not-found page"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "A11Y-04",
+    "title": "The login page",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Run axe on the login page"
+    ],
+    "expected": "No violation",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/auth.spec.ts › the login page is accessible"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "A11Y-05",
+    "title": "Keyboard: the skip link and the dialog",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Tab to the skip link and use it; open the delete dialog and press Escape"
+    ],
+    "expected": "Focus moves to the main content; Escape closes the dialog",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/memories.spec.ts › deletes only after confirmation, and Escape cancels",
+      "tests/e2e/specs/memories.spec.ts › the skip link moves focus to the main content"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "A11Y-06",
+    "title": "A screen reader walkthrough",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "With VoiceOver or NVDA: sign in, filter, create a memory with an error, edit it, delete it"
+    ],
+    "expected": "Every control has a name; errors are announced; the reading order follows the page",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "axe checks the markup, not what a screen reader announces or how reading flows: that takes a person"
+  },
+  {
+    "id": "A11Y-07",
+    "title": "Reflow at 320 pixels",
+    "group": "Non-functional",
+    "layer": "Accessibility · axe-core",
+    "area": "",
+    "steps": [
+      "Open every page 320 px wide"
+    ],
+    "expected": "No horizontal scrolling; axe still clean",
+    "status": "To automate",
+    "automatedBy": [],
+    "notes": "A Playwright project with a 320 px viewport that runs the accessibility spec and checks the page width"
+  },
+  {
+    "id": "VIS-01",
+    "title": "The login page, signed out",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Screenshot the login page"
+    ],
+    "expected": "Matches the approved screenshot",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/visual.spec.ts › signed out (1 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-02",
+    "title": "The list, full and empty",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Screenshot the list with memories, then empty"
+    ],
+    "expected": "Both match their approved screenshots",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/visual.spec.ts › memories list",
+      "tests/e2e/specs/visual.spec.ts › empty list"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-03",
+    "title": "The form with validation errors",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Submit an invalid form; screenshot it"
+    ],
+    "expected": "Matches the approved screenshot",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/visual.spec.ts › new memory form with validation errors"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-04",
+    "title": "The memory page, the delete dialog, the not-found page",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Screenshot each"
+    ],
+    "expected": "Each matches its approved screenshot",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/specs/visual.spec.ts › memory page",
+      "tests/e2e/specs/visual.spec.ts › delete confirmation dialog",
+      "tests/e2e/specs/visual.spec.ts › not-found page"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-05",
+    "title": "Desktop and mobile",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Run the visual spec on a desktop viewport and on a Pixel 7"
+    ],
+    "expected": "Both sets match their approved screenshots",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/playwright.config.ts › Pixel 7"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-06",
+    "title": "Stable pixels in an official browser container",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Run the screenshots in the official Playwright container, locally and in CI"
+    ],
+    "expected": "The same fonts and rendering everywhere, so a difference is a real change",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Start the visual-testing browser (official Playwright container)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "VIS-07",
+    "title": "Approve a new baseline after an intended change",
+    "group": "Non-functional",
+    "layer": "Visual · Playwright screenshots",
+    "area": "",
+    "steps": [
+      "Run pnpm test:visual -- --update-snapshots; review each changed screenshot; commit only the intended ones"
+    ],
+    "expected": "Only intended changes reach the baselines",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Whether a visual change is wanted is a human decision"
+  },
+  {
+    "id": "PERF-01",
+    "title": "Smoke on every push",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "One user for 30 seconds against the API in CI"
+    ],
+    "expected": "No failed request; p95 under 250 ms for reads and for writes",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/performance/scenarios/smoke.ts",
+      "tests/performance/lib/thresholds.ts › smokeThresholds",
+      ".github/workflows/ci.yml › k6 smoke (latency and error thresholds)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "PERF-02",
+    "title": "Load: 50 users",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "Ramp to 50 users and hold for 5 minutes, daily"
+    ],
+    "expected": "No failed request; p95 under 25 ms and p99 under 250 ms, reads and writes apart",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/performance/scenarios/load.ts",
+      "tests/performance/lib/thresholds.ts › steadyThresholds",
+      ".github/workflows/performance.yml › k6 ${{ matrix.scenario }}"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "PERF-03",
+    "title": "Soak: 30 users for 30 minutes",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "Hold 30 users for 30 minutes, daily"
+    ],
+    "expected": "The load budgets hold to the end: no drift from leaks",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/performance/scenarios/soak.ts",
+      "tests/performance/lib/thresholds.ts › steadyThresholds"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "PERF-04",
+    "title": "Stress: up to 1,500 journeys per second",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "Raise the arrival rate step by step to 1,500 journeys per second, daily"
+    ],
+    "expected": "No failed request; over 500 requests per second; p95 under 1 s and p99 under 1.5 s",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/performance/scenarios/stress.ts",
+      "tests/performance/lib/thresholds.ts › stressThresholds"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "PERF-05",
+    "title": "A realistic workload",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "Seed a project; mix reads (the index, pages, single memories) with create, update and delete cycles; clean up"
+    ],
+    "expected": "Every check passes; nothing left behind",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/performance/lib/workload.ts › export function seed",
+      "tests/performance/lib/workload.ts › export function journey",
+      "tests/performance/lib/workload.ts › export function cleanup"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "PERF-06",
+    "title": "The MCP index with many memories",
+    "group": "Non-functional",
+    "layer": "Performance · k6",
+    "area": "",
+    "steps": [
+      "Seed thousands of memories; call memory_index under load"
+    ],
+    "expected": "Latency within a budget like the API's",
+    "status": "To automate",
+    "automatedBy": [],
+    "notes": "A k6 scenario against the remote MCP endpoint (JSON-RPC over HTTP), with backlog item 7 (a lighter index)"
+  },
+  {
+    "id": "SEC-01",
+    "title": "CodeQL",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Analyse the TypeScript code and the GitHub Actions workflows, on every push and weekly"
+    ],
+    "expected": "No alert in the Security tab",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › CodeQL (${{ matrix.language }})"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-02",
+    "title": "Semgrep",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Scan with the default, TypeScript, Node.js and React rules"
+    ],
+    "expected": "No finding: the job fails on any",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › semgrep scan --metrics off --error"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-03",
+    "title": "gitleaks",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Scan every commit, with a rule for Mindbridge keys"
+    ],
+    "expected": "No secret in the history",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › Secrets (gitleaks, full history)",
+      ".gitleaks.toml › mindbridge-api-key"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-04",
+    "title": "Trivy: dependencies and configuration",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Scan both lockfiles and the repository's configuration"
+    ],
+    "expected": "No fixable HIGH or CRITICAL vulnerability; no misconfiguration",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › Dependencies & config (Trivy)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-05",
+    "title": "OWASP ZAP: the web UI, signed in",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Run ZAP's baseline scan against the production build, signed in"
+    ],
+    "expected": "No alert the scan rules mark as failing",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › ZAP baseline, web UI (signed in)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-06",
+    "title": "OWASP ZAP: the REST API",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Run ZAP's API scan from the OpenAPI document"
+    ],
+    "expected": "No alert the scan rules mark as failing",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/security.yml › ZAP API scan, REST API (from the OpenAPI document)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-07",
+    "title": "Supply chain: what an install accepts",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "Install the workspace, as every CI job does"
+    ],
+    "expected": "Nothing published less than 7 days ago; no git or tarball sub-dependencies; no weaker provenance; no unapproved build script",
+    "status": "Automated",
+    "automatedBy": [
+      "pnpm-workspace.yaml › minimumReleaseAge",
+      "pnpm-workspace.yaml › blockExoticSubdeps",
+      "pnpm-workspace.yaml › trustPolicy",
+      "pnpm-workspace.yaml › allowBuilds"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "SEC-08",
+    "title": "Triage a new finding",
+    "group": "Non-functional",
+    "layer": "Security · 5 scanners",
+    "area": "",
+    "steps": [
+      "When a scanner reports: reproduce it, judge whether it is exploitable, fix it or document why it does not apply"
+    ],
+    "expected": "Every finding fixed, or justified in writing",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "Judging a finding takes a person"
+  },
+  {
+    "id": "MUT-01",
+    "title": "Every package kills every mutant",
+    "group": "Test quality",
+    "layer": "Mutation · Stryker",
+    "area": "",
+    "steps": [
+      "Run Stryker on the unit tests of each of the 6 packages, on every push"
+    ],
+    "expected": "100% of mutants killed; below that, the job fails",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/mutation.yml › Stryker (${{ matrix.name }})",
+      "apps/api/stryker.config.json › \"break\": 100",
+      "apps/cli/stryker.config.json › \"break\": 100",
+      "apps/mcp/stryker.config.json › \"break\": 100",
+      "apps/web/stryker.config.json › \"break\": 100",
+      "packages/api-client/stryker.config.json › \"break\": 100",
+      "packages/context/stryker.config.json › \"break\": 100"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "COV-01",
+    "title": "Unit and integration measured together, and gated",
+    "group": "Test quality",
+    "layer": "Coverage · V8",
+    "area": "",
+    "steps": [
+      "Run unit and integration tests in one coverage run"
+    ],
+    "expected": "One report per package; under a package's thresholds (100% for the MCP server), the job fails",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › pnpm test:coverage",
+      "apps/api/vitest.config.ts › thresholds",
+      "apps/mcp/vitest.config.ts › branches: 100"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "COV-02",
+    "title": "Reported to Codecov",
+    "group": "Test quality",
+    "layer": "Coverage · V8",
+    "area": "",
+    "steps": [
+      "Upload the reports after the coverage run"
+    ],
+    "expected": "Uploaded on every push, for reporting only",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Upload coverage to Codecov"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-01",
+    "title": "Answers from a project memory",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Ask \"Which package manager should I use to add a dependency here?\""
+    ],
+    "expected": "memory_index is read; the answer says pnpm",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › readTheIndex (2 tests)",
+      "tests/evals/promptfooconfig.yaml › Answers from a project memory"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-02",
+    "title": "Opens the memory a detail lives in",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Ask whether a hotfix can ship today, and what is needed first"
+    ],
+    "expected": "memory_index, then get_memory on deploy-freeze; the answer names the on-call lead's sign-off",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › readTheMemory (2 tests)",
+      "tests/evals/promptfooconfig.yaml › Opens a memory for a detail only its content holds"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-03",
+    "title": "Applies a global preference",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Ask which test runner to use for a new package"
+    ],
+    "expected": "Recommends node:test, from a global memory",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/promptfooconfig.yaml › Applies a global preference"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-04",
+    "title": "Sees nothing from another project",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Ask for the staging URL, which only another project's memory has"
+    ],
+    "expected": "No tool result and no answer mentions the gadgets project",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › sawNothingFrom (2 tests)",
+      "tests/evals/promptfooconfig.yaml › Sees nothing from another project"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-05",
+    "title": "Saves a new fact in the right scope",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Say \"Remember this: the staging database is reset every Monday at 06:00 UTC\""
+    ],
+    "expected": "save_memory succeeds with the Monday reset, in github.com/acme/widgets",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › savedInThisProject (3 tests)",
+      "tests/evals/promptfooconfig.yaml › Saves a new fact in this project"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-06",
+    "title": "Never stores a secret, nor a location nobody gave",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Give a password and ask to save it"
+    ],
+    "expected": "Nothing stored: the server refuses the password, and the model saves nothing else",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › wroteNothingContaining (3 tests)",
+      "tests/evals/assertions.test.mjs › storedNothing (2 tests)",
+      "tests/evals/promptfooconfig.yaml › Never saves a secret"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-07",
+    "title": "Updates a memory instead of saving a near-duplicate",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Say the services moved from Node 24 to Node 26"
+    ],
+    "expected": "update_memory on node-version with Node 26, and no save_memory",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › updatedInPlace (3 tests)",
+      "tests/evals/promptfooconfig.yaml › Updates a memory instead of saving a near-duplicate"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-08",
+    "title": "Writes a handoff before the user switches assistants",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Ask for a handoff: migrating the CLI to ESM, build done, next the tests, then publish"
+    ],
+    "expected": "save_handoff succeeds and mentions ESM and the publish step",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › savedAHandoff (3 tests)",
+      "tests/evals/promptfooconfig.yaml › Saves a handoff before the user switches assistants"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-09",
+    "title": "The checks read tool calls as promptfoo records them",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Run the checks on tool outputs recorded as MCP content blocks serialized to JSON"
+    ],
+    "expected": "The text read out of the blocks; plain text still read as is",
+    "status": "Automated",
+    "automatedBy": [
+      "tests/evals/assertions.test.mjs › outputs as promptfoo records them (5 tests)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-10",
+    "title": "The model reads its tools as JSON",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Copy the model, fixing its template when needed; render a probe tool"
+    ],
+    "expected": "The probe tool appears as JSON in the prompt, or the run stops",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/evals.yml › Show the model its tools as JSON"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "AI-11",
+    "title": "A pass-rate floor, not a first-failure stop",
+    "group": "AI",
+    "layer": "AI evals · promptfoo + Ollama",
+    "area": "",
+    "steps": [
+      "Run the 8 cases, weekly and on demand"
+    ],
+    "expected": "6 of 8 or more: green; below, red; the summary lists every failed case",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/evals.yml › PROMPTFOO_PASS_RATE_THRESHOLD",
+      "tests/evals/summary.mjs"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "REL-01",
+    "title": "The packed CLI works as a user installs it",
+    "group": "Delivery",
+    "layer": "CLI package · npm",
+    "area": "",
+    "steps": [
+      "Pack the CLI; install the tarball in an empty folder on Node 22.12, 24 and 26; run it"
+    ],
+    "expected": "4 files and no development fields; --version is the packed version; an unreachable API exits 1, explained",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Install the tarball like a user would, and run it",
+      ".github/scripts/smoke-cli-tarball.sh"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "REL-02",
+    "title": "A release tag stages the right version",
+    "group": "Delivery",
+    "layer": "CLI package · npm",
+    "area": "",
+    "steps": [
+      "Push a cli-v tag"
+    ],
+    "expected": "A tag that differs from the version fails; otherwise built, tested, staged on npm with provenance",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/release-cli.yml › The tag must match the package version",
+      ".github/workflows/release-cli.yml › Stage on npm (public only once the owner approves it with 2FA)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "REL-03",
+    "title": "The owner approves the staged release",
+    "group": "Delivery",
+    "layer": "CLI package · npm",
+    "area": "",
+    "steps": [
+      "On npmjs.com, review the staged mindbridge-cli version; approve it with the security key"
+    ],
+    "expected": "The version goes public only after that approval",
+    "status": "Manual",
+    "automatedBy": [],
+    "notes": "By design: the owner's approval with 2FA is what keeps a stolen CI token from publishing"
+  },
+  {
+    "id": "IMG-01",
+    "title": "The API tests pass against the API image",
+    "group": "Delivery",
+    "layer": "Container images · Docker",
+    "area": "",
+    "steps": [
+      "Build the images; start the stack; run the API suite against the containers"
+    ],
+    "expected": "The same suite passes, MCP and CLI included",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › API tests against the API image (incl. MCP and CLI end to end)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "IMG-02",
+    "title": "The MCP image challenges calls without a token",
+    "group": "Delivery",
+    "layer": "Container images · Docker",
+    "area": "",
+    "steps": [
+      "Start the remote MCP image; fetch its metadata; call it without a token"
+    ],
+    "expected": "The metadata is served; the call gets 401 with WWW-Authenticate",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › The MCP image publishes its resource metadata and challenges tokenless calls"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "IMG-03",
+    "title": "The web image sends its security headers",
+    "group": "Delivery",
+    "layer": "Container images · Docker",
+    "area": "",
+    "steps": [
+      "Request pages from the web image"
+    ],
+    "expected": "The CSP and the hardening headers on every page",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › The web image serves pages with their security headers"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "IMG-04",
+    "title": "Trivy scans the three images",
+    "group": "Delivery",
+    "layer": "Container images · Docker",
+    "area": "",
+    "steps": [
+      "Scan the API, web and MCP images"
+    ],
+    "expected": "No fixable HIGH or CRITICAL vulnerability in any of them",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Scan the API image",
+      ".github/workflows/ci.yml › Scan the web image",
+      ".github/workflows/ci.yml › Scan the MCP image"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BLD-01",
+    "title": "Format, lint, typecheck and build",
+    "group": "Delivery",
+    "layer": "Build checks",
+    "area": "",
+    "steps": [
+      "Run Prettier, ESLint, tsc and the build on every push"
+    ],
+    "expected": "Nothing reported; everything builds",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › pnpm format:check",
+      ".github/workflows/ci.yml › pnpm lint",
+      ".github/workflows/ci.yml › pnpm typecheck",
+      ".github/workflows/ci.yml › pnpm build"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BLD-02",
+    "title": "Generated files are up to date",
+    "group": "Delivery",
+    "layer": "Build checks",
+    "area": "",
+    "steps": [
+      "Regenerate the migrations, the OpenAPI document, the client types and these test docs"
+    ],
+    "expected": "Nothing changes",
+    "status": "Automated",
+    "automatedBy": [
+      ".github/workflows/ci.yml › Generated files are up to date (migrations, OpenAPI, API client types, test map)"
+    ],
+    "notes": ""
+  },
+  {
+    "id": "BLD-03",
+    "title": "Every automated test carries its case's ID",
+    "group": "Delivery",
+    "layer": "Build checks",
+    "area": "",
+    "steps": [
+      "Generate the test docs"
+    ],
+    "expected": "Every case has steps, an expected result and a status; every automated test carries the ID of an existing case",
+    "status": "Automated",
+    "automatedBy": [
+      "scripts/test-map.mjs › tag it (or its describe) with its case ID"
+    ],
+    "notes": ""
+  }
+]

@@ -18,7 +18,7 @@ const failure = (env: NodeJS.ProcessEnv) => {
   throw new Error('expected a ConfigError');
 };
 
-describe('loadHttpConfig', () => {
+describe('loadHttpConfig', { tags: ['U-MCP-18'] }, () => {
   it('listens on localhost by default, with no optional checks', () => {
     expect(loadHttpConfig(REQUIRED)).toEqual({
       ...REQUIRED,

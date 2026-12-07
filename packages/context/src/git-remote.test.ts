@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { detectProject, normalizeGitRemote } from './git-remote.js';
 
-describe('normalizeGitRemote', () => {
+describe('normalizeGitRemote', { tags: ['U-PKG-04'] }, () => {
   it.each([
     ['git@github.com:Acme/Widgets.git', 'github.com/acme/widgets'],
     ['https://github.com/Acme/Widgets.git', 'github.com/acme/widgets'],
@@ -47,7 +47,7 @@ describe('normalizeGitRemote', () => {
   });
 });
 
-describe('detectProject', () => {
+describe('detectProject', { tags: ['U-PKG-04'] }, () => {
   const root = mkdtempSync(join(tmpdir(), 'mindbridge-git-'));
   const git = (cwd: string, ...args: string[]) =>
     execFileSync('git', args, { cwd, stdio: 'ignore' });

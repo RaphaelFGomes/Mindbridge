@@ -38,7 +38,7 @@ async function seedExamples(seed: Seeder) {
 }
 
 test.describe('Visual', () => {
-  test.describe('signed out', () => {
+  test.describe('signed out', { tag: '@VIS-01' }, () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
     test('login page', async ({ page }) => {
@@ -48,7 +48,7 @@ test.describe('Visual', () => {
     });
   });
 
-  test('memories list', async ({ page, project, seed }) => {
+  test('memories list', { tag: '@VIS-02' }, async ({ page, project, seed }) => {
     await seedExamples(seed);
     await page.goto(`/memories?project=${encodeURIComponent(project)}&global=exclude`);
     await expect(page.getByRole('list', { name: 'Memories' }).getByRole('listitem')).toHaveCount(4);
@@ -58,7 +58,7 @@ test.describe('Visual', () => {
     });
   });
 
-  test('empty list', async ({ page, project }) => {
+  test('empty list', { tag: '@VIS-02' }, async ({ page, project }) => {
     await page.goto(`/memories?project=${encodeURIComponent(project)}&global=exclude`);
     await expect(page.getByText('No memories here yet')).toBeVisible();
     await expect(page).toHaveScreenshot('memories-empty.png', {
@@ -67,14 +67,14 @@ test.describe('Visual', () => {
     });
   });
 
-  test('new memory form with validation errors', async ({ page }) => {
+  test('new memory form with validation errors', { tag: '@VIS-03' }, async ({ page }) => {
     await page.goto('/memories/new');
     await page.getByRole('button', { name: 'Create memory' }).click();
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
     await expect(page).toHaveScreenshot('memory-form-errors.png', { fullPage: true });
   });
 
-  test('memory page', async ({ page, project, seed }) => {
+  test('memory page', { tag: '@VIS-04' }, async ({ page, project, seed }) => {
     const memory = await seed.memory({
       type: 'project',
       name: 'deploy-freeze',
@@ -90,7 +90,7 @@ test.describe('Visual', () => {
     });
   });
 
-  test('delete confirmation dialog', async ({ page, seed }) => {
+  test('delete confirmation dialog', { tag: '@VIS-04' }, async ({ page, seed }) => {
     const memory = await seed.memory({ name: 'prefers-pnpm', description: 'Use pnpm, never npm' });
     await page.goto(`/memories/${memory.id}`);
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -101,7 +101,7 @@ test.describe('Visual', () => {
     await expect(dialog).toHaveScreenshot('delete-dialog.png');
   });
 
-  test('not-found page', async ({ page }) => {
+  test('not-found page', { tag: '@VIS-04' }, async ({ page }) => {
     await page.goto(`/memories/${randomUUID()}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Not found' })).toBeVisible();
     await expect(page).toHaveScreenshot('not-found.png', { fullPage: true });

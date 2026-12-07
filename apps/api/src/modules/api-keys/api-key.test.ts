@@ -8,7 +8,7 @@ import {
   parseBearerToken,
 } from './api-key.js';
 
-describe('generateApiKey', () => {
+describe('generateApiKey', { tags: ['U-API-07'] }, () => {
   it('produces a prefixed, well-formed key', () => {
     const key = generateApiKey();
     expect(key).toMatch(/^mb_[A-Za-z0-9_-]{43}$/);
@@ -21,7 +21,7 @@ describe('generateApiKey', () => {
   });
 });
 
-describe('hashApiKey', () => {
+describe('hashApiKey', { tags: ['U-API-07'] }, () => {
   it('is a deterministic SHA-256 hex digest that does not contain the key', () => {
     const key = generateApiKey();
     expect(hashApiKey(key)).toBe(hashApiKey(key));
@@ -34,7 +34,7 @@ describe('hashApiKey', () => {
   });
 });
 
-describe('displayPrefix', () => {
+describe('displayPrefix', { tags: ['U-API-07'] }, () => {
   it('reveals only the first 12 characters', () => {
     const key = generateApiKey();
     expect(displayPrefix(key)).toBe(key.slice(0, 12));
@@ -42,7 +42,7 @@ describe('displayPrefix', () => {
   });
 });
 
-describe('isWellFormedApiKey', () => {
+describe('isWellFormedApiKey', { tags: ['U-API-07'] }, () => {
   it.each([
     ['empty', ''],
     ['wrong prefix', `sk_${'a'.repeat(43)}`],
@@ -55,7 +55,7 @@ describe('isWellFormedApiKey', () => {
   });
 });
 
-describe('parseBearerToken', () => {
+describe('parseBearerToken', { tags: ['U-API-07'] }, () => {
   it.each([
     ['Bearer abc', 'abc'],
     ['bearer abc', 'abc'],
@@ -78,7 +78,7 @@ describe('parseBearerToken', () => {
   });
 });
 
-describe('apiKeyNameSchema', () => {
+describe('apiKeyNameSchema', { tags: ['U-API-07'] }, () => {
   it.each(['claude-code', 'copilot-laptop', 'ci'])('accepts %j', (name) => {
     expect(apiKeyNameSchema.safeParse(name).success).toBe(true);
   });

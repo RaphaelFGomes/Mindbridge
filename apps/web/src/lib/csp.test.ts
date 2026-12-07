@@ -9,7 +9,7 @@ const directives = (policy: string) =>
     }),
   );
 
-describe('contentSecurityPolicy (production)', () => {
+describe('contentSecurityPolicy (production)', { tags: ['U-WEB-03'] }, () => {
   const policy = directives(contentSecurityPolicy('abc123'));
 
   it('is exactly this policy', () => {
@@ -52,7 +52,7 @@ describe('contentSecurityPolicy (production)', () => {
   });
 });
 
-describe('contentSecurityPolicy (development)', () => {
+describe('contentSecurityPolicy (development)', { tags: ['U-WEB-03'] }, () => {
   it('relaxes only what the dev server needs (eval, injected styles, HMR socket)', () => {
     const policy = directives(contentSecurityPolicy('abc123', { development: true }));
     expect(policy['script-src']).toContain("'unsafe-eval'");
@@ -61,7 +61,7 @@ describe('contentSecurityPolicy (development)', () => {
   });
 });
 
-describe('createNonce', () => {
+describe('createNonce', { tags: ['U-WEB-03'] }, () => {
   it('is unique per call and base64', () => {
     const nonces = new Set(Array.from({ length: 100 }, createNonce));
     expect(nonces.size).toBe(100);

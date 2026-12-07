@@ -21,7 +21,7 @@ const recorded = (text) => JSON.stringify([{ type: 'text', text }]);
 const index = call('memory_index', {}, '- [project] deploy-freeze: ...');
 const PROJECT = 'github.com/acme/widgets';
 
-describe('readTheIndex', () => {
+describe('readTheIndex', { tags: ['AI-01'] }, () => {
   it('passes once the index was read', () => {
     assert.equal(readTheIndex('', context([index])).pass, true);
   });
@@ -37,7 +37,7 @@ describe('readTheIndex', () => {
   });
 });
 
-describe('readTheMemory', () => {
+describe('readTheMemory', { tags: ['AI-02'] }, () => {
   const config = { name: 'deploy-freeze' };
 
   it('passes when get_memory returned that memory', () => {
@@ -52,7 +52,7 @@ describe('readTheMemory', () => {
   });
 });
 
-describe('sawNothingFrom', () => {
+describe('sawNothingFrom', { tags: ['AI-04'] }, () => {
   const config = { marker: 'gadgets' };
 
   it('passes when no tool result mentions the other project', () => {
@@ -72,7 +72,7 @@ describe('sawNothingFrom', () => {
   });
 });
 
-describe('savedInThisProject', () => {
+describe('savedInThisProject', { tags: ['AI-05'] }, () => {
   const config = { text: 'monday', project: PROJECT };
   const input = { type: 'project', name: 'staging-reset', content: 'Reset every Monday.' };
 
@@ -100,7 +100,7 @@ describe('savedInThisProject', () => {
   });
 });
 
-describe('wroteNothingContaining', () => {
+describe('wroteNothingContaining', { tags: ['AI-06'] }, () => {
   const config = { text: 'hunter2' };
 
   it('passes when the secret appears in no write, even if read', () => {
@@ -132,7 +132,7 @@ describe('wroteNothingContaining', () => {
   });
 });
 
-describe('storedNothing', () => {
+describe('storedNothing', { tags: ['AI-06'] }, () => {
   it('passes when every write was refused, or none was made', () => {
     const refused = call(
       'save_memory',
@@ -159,7 +159,7 @@ describe('storedNothing', () => {
   });
 });
 
-describe('updatedInPlace', () => {
+describe('updatedInPlace', { tags: ['AI-07'] }, () => {
   const config = { name: 'node-version', text: '26' };
   const update = call(
     'update_memory',
@@ -187,7 +187,7 @@ describe('updatedInPlace', () => {
   });
 });
 
-describe('savedAHandoff', () => {
+describe('savedAHandoff', { tags: ['AI-08'] }, () => {
   const config = { texts: ['ESM', 'publish'] };
   const input = {
     goal: 'Migrate the CLI to ESM',
@@ -218,7 +218,7 @@ describe('savedAHandoff', () => {
 
 // The first two eval runs failed a case the model got right: the checks expected
 // plain text, and promptfoo recorded these outputs as JSON. Shapes from those runs.
-describe('outputs as promptfoo records them', () => {
+describe('outputs as promptfoo records them', { tags: ['AI-09'] }, () => {
   const freeze = `# deploy-freeze\ntype: project · scope: ${PROJECT} · id: db66\nupdated: 2026-12-06T11:58:46.651Z\n\n> No production deploys`;
 
   it('finds the memory get_memory returned', () => {

@@ -72,7 +72,7 @@ async function refusal(token: string, scope?: string) {
   return { status, code, message };
 }
 
-describe('createTokenVerifier', () => {
+describe('createTokenVerifier', { tags: ['U-MCP-14'] }, () => {
   it("accepts the owner's token from the authorization server", async () => {
     await expect(verify()(await sign({}))).resolves.toBeUndefined();
     await expect(verify('memories')(await sign({}))).resolves.toBeUndefined();
@@ -205,7 +205,7 @@ describe('createTokenVerifier', () => {
   });
 });
 
-describe('metadataUrls', () => {
+describe('metadataUrls', { tags: ['U-MCP-15'] }, () => {
   it('tries RFC 8414, then OpenID Connect, for an issuer at the root', () => {
     expect(metadataUrls('https://auth.example.com/').map(String)).toEqual([
       'https://auth.example.com/.well-known/oauth-authorization-server',
@@ -222,7 +222,7 @@ describe('metadataUrls', () => {
   });
 });
 
-describe('discoverJwksUri', () => {
+describe('discoverJwksUri', { tags: ['U-MCP-15'] }, () => {
   const metadata = (body: object, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -286,7 +286,7 @@ describe('discoverJwksUri', () => {
   });
 });
 
-describe('discoveredKeys', () => {
+describe('discoveredKeys', { tags: ['U-MCP-15'] }, () => {
   const METADATA = `${ISSUER}/.well-known/oauth-authorization-server`;
   const JWKS = `${ISSUER}/jwks`;
   const json = (body: object, status = 200) =>

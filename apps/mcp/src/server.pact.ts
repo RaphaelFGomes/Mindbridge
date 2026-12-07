@@ -79,7 +79,7 @@ beforeAll(() => {
   rmSync(`${PACT_DIR}/mindbridge-mcp-mindbridge-api.json`, { force: true });
 });
 
-describe('mindbridge-mcp → mindbridge-api', () => {
+describe('mindbridge-mcp → mindbridge-api', { tags: ['CT-02'] }, () => {
   it("memory_index: the project's memories and the global ones", async () => {
     pact.addInteraction({
       states: [ONE_MEMORY],

@@ -96,7 +96,7 @@ beforeAll(() => {
   rmSync(PACT_FILE, { force: true });
 });
 
-describe('mindbridge-cli → mindbridge-api', () => {
+describe('mindbridge-cli → mindbridge-api', { tags: ['CT-01'] }, () => {
   it("index: lists the project's memories and the global ones", async () => {
     pact.addInteraction({
       states: [ONE_MEMORY],

@@ -70,7 +70,7 @@ const concise = memory({ name: 'concise', type: 'user', description: 'Short answ
 const elsewhere = memory({ name: 'other-repo', project: 'github.com/acme/other' });
 const all = [pnpm, freeze, concise, elsewhere];
 
-describe('command line', () => {
+describe('command line', { tags: ['U-CLI-01'] }, () => {
   it('prints the version', async () => {
     const result = await run(['--version']);
     expect(result).toMatchObject({ code: 0, stdout: `${pkg.version}\n`, stderr: '' });
@@ -174,7 +174,7 @@ describe('command line', () => {
 });
 
 describe('index', () => {
-  it("lists this project's memories, then the global ones", async () => {
+  it("lists this project's memories, then the global ones", { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index'], { memories: all });
     expect(result).toMatchObject({
       code: 0,
@@ -194,33 +194,37 @@ describe('index', () => {
     ]);
   });
 
-  it('filters by type and prints JSON', async () => {
+  it('filters by type and prints JSON', { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index', '--type', 'user', '--json'], { memories: all });
     expect(JSON.parse(result.stdout)).toEqual([concise]);
     expect(result.api.requests[0]).toContain('&type=user');
   });
 
-  it('says so when a section is empty', async () => {
+  it('says so when a section is empty', { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index']);
     expect(result.stdout).toBe(
       `Project ${PROJECT} (0)\n  (none yet)\n\nGlobal (0)\n  (none yet)\n`,
     );
   });
 
-  it('shows only global memories outside a project, with a hint on stderr', async () => {
-    const result = await run(['index'], { env: noProject, memories: all });
-    expect(result.stdout).toBe('Global (1)\n  [user] concise: Short answers\n');
-    expect(result.stderr).toBe(
-      'No project detected (no git "origin" remote here, MINDBRIDGE_PROJECT is unset and --project was not given): global memories only.\n',
-    );
-    expect(result.api.requests).toEqual(['GET /v1/memories?limit=100&offset=0']);
+  it(
+    'shows only global memories outside a project, with a hint on stderr',
+    { tags: ['U-CLI-02'] },
+    async () => {
+      const result = await run(['index'], { env: noProject, memories: all });
+      expect(result.stdout).toBe('Global (1)\n  [user] concise: Short answers\n');
+      expect(result.stderr).toBe(
+        'No project detected (no git "origin" remote here, MINDBRIDGE_PROJECT is unset and --project was not given): global memories only.\n',
+      );
+      expect(result.api.requests).toEqual(['GET /v1/memories?limit=100&offset=0']);
 
-    const json = await run(['index', '--json'], { env: noProject, memories: all });
-    expect(json.stderr).toBe('');
-    expect(JSON.parse(json.stdout)).toEqual([concise]);
-  });
+      const json = await run(['index', '--json'], { env: noProject, memories: all });
+      expect(json.stderr).toBe('');
+      expect(JSON.parse(json.stdout)).toEqual([concise]);
+    },
+  );
 
-  it('filters global memories by type outside a project', async () => {
+  it('filters global memories by type outside a project', { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index', '--type', 'feedback', '--json'], {
       env: noProject,
       memories: [...all, memory({ name: 'global-feedback' })],
@@ -231,16 +235,20 @@ describe('index', () => {
     ]);
   });
 
-  it('takes the project from --project, then MINDBRIDGE_PROJECT, then the git remote', async () => {
-    const flag = await run(['index', '--project', ' GitHub.com/Acme/Other '], { memories: all });
-    expect(flag.stdout).toContain('Project github.com/acme/other (1)\n  [feedback] other-repo');
+  it(
+    'takes the project from --project, then MINDBRIDGE_PROJECT, then the git remote',
+    { tags: ['U-CLI-03'] },
+    async () => {
+      const flag = await run(['index', '--project', ' GitHub.com/Acme/Other '], { memories: all });
+      expect(flag.stdout).toContain('Project github.com/acme/other (1)\n  [feedback] other-repo');
 
-    const remote = await run(['index'], { env: noProject, cwd: repo });
-    expect(remote.stdout).toContain('Project github.com/acme/gadgets (0)');
-  });
+      const remote = await run(['index'], { env: noProject, cwd: repo });
+      expect(remote.stdout).toContain('Project github.com/acme/gadgets (0)');
+    },
+  );
 });
 
-describe('get', () => {
+describe('get', { tags: ['U-CLI-04'] }, () => {
   const shadow = memory({ name: 'prefers-pnpm', description: 'The global one' });
 
   it('prints a memory in full', async () => {
@@ -308,7 +316,7 @@ describe('get', () => {
   });
 });
 
-describe('save', () => {
+describe('save', { tags: ['U-CLI-05'] }, () => {
   const args = ['--type', 'reference', '--description', 'Where the runbook is'];
 
   it('saves in this project', async () => {
@@ -375,7 +383,7 @@ describe('save', () => {
   });
 });
 
-describe('update', () => {
+describe('update', { tags: ['U-CLI-06'] }, () => {
   it('changes only the fields given', async () => {
     const result = await run(['update', 'prefers-pnpm', '--description', 'Always pnpm'], {
       memories: all,
@@ -408,7 +416,7 @@ describe('update', () => {
   });
 });
 
-describe('delete', () => {
+describe('delete', { tags: ['U-CLI-07'] }, () => {
   it('asks first, on the terminal', async () => {
     const result = await run(['delete', 'prefers-pnpm'], { memories: all, confirm: true });
     expect(result.questions).toEqual([`Delete prefers-pnpm (feedback, ${PROJECT})? [y/N] `]);
@@ -443,7 +451,7 @@ describe('delete', () => {
   });
 });
 
-describe('handoff', () => {
+describe('handoff', { tags: ['U-CLI-08'] }, () => {
   const handoff = memory({
     name: 'handoff',
     project: PROJECT,
@@ -514,7 +522,7 @@ describe('handoff', () => {
   });
 });
 
-describe('export', () => {
+describe('export', { tags: ['U-CLI-09'] }, () => {
   const handoff = memory({ name: 'handoff', project: PROJECT, type: 'project' });
   const memories = [...all, handoff];
   let root: string;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeFailure, runCli } from './cli.js';
 
-describe('describeFailure', () => {
+describe('describeFailure', { tags: ['U-API-10'] }, () => {
   it('turns an unreachable database into an instruction', () => {
     const error = new Error('Failed query: insert into "api_keys" ...', {
       cause: Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), {
@@ -27,7 +27,7 @@ describe('describeFailure', () => {
   });
 });
 
-describe('runCli', () => {
+describe('runCli', { tags: ['U-API-10'] }, () => {
   afterEach(() => {
     process.exitCode = undefined;
     vi.restoreAllMocks();

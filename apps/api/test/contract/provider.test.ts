@@ -41,7 +41,7 @@ interface ProxiedRequest {
   headers: Record<string, string | string[] | undefined>;
 }
 
-describe("mindbridge-api honours its consumers' contracts", () => {
+describe("mindbridge-api honours its consumers' contracts", { tags: ['CT-04'] }, () => {
   it('replays every recorded interaction against the real API', async () => {
     const swapKey = (request: ProxiedRequest, _response: unknown, next: () => void) => {
       if (request.headers.authorization === `Bearer ${CONSUMER_KEY}`) {

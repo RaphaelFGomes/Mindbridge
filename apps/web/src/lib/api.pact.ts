@@ -78,7 +78,7 @@ beforeAll(() => {
   rmSync(`${PACT_DIR}/mindbridge-web-mindbridge-api.json`, { force: true });
 });
 
-describe('mindbridge-web → mindbridge-api', () => {
+describe('mindbridge-web → mindbridge-api', { tags: ['CT-03'] }, () => {
   it('sign-in: checks the key with a one-item list', async () => {
     pact.addInteraction({
       states: [ONE_MEMORY],

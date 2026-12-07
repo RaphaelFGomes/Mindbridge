@@ -90,7 +90,7 @@ function injectFetch(app: FastifyInstance): FetchLike {
 const post = (app: FastifyInstance, headers: Record<string, string> = {}, payload: unknown = {}) =>
   app.inject({ method: 'POST', url: '/mcp', headers, payload: payload as object });
 
-describe('Protected Resource Metadata (RFC 9728)', () => {
+describe('Protected Resource Metadata (RFC 9728)', { tags: ['U-MCP-12'] }, () => {
   it('describes the resource and its authorization server, at both well-known paths', async () => {
     const { app } = build();
     for (const url of [
@@ -128,7 +128,7 @@ describe('Protected Resource Metadata (RFC 9728)', () => {
   });
 });
 
-describe('bearer tokens', () => {
+describe('bearer tokens', { tags: ['U-MCP-13'] }, () => {
   it('challenges a request without a token, pointing to the metadata', async () => {
     const { app, requests } = build();
     const response = await post(app);
@@ -206,7 +206,7 @@ describe('bearer tokens', () => {
   });
 });
 
-describe('transport rules', () => {
+describe('transport rules', { tags: ['U-MCP-16'] }, () => {
   it('refuses browser origins it does not know (DNS rebinding), on every route', async () => {
     const { app } = build();
     for (const url of ['/mcp', '/.well-known/oauth-protected-resource', '/health']) {
@@ -326,7 +326,7 @@ describe('transport rules', () => {
   });
 });
 
-describe('MCP over HTTP', () => {
+describe('MCP over HTTP', { tags: ['U-MCP-17'] }, () => {
   async function connect(app: FastifyInstance, token = 'owner') {
     const client = new Client({ name: 'http-tests', version: '0.0.0' });
     await client.connect(

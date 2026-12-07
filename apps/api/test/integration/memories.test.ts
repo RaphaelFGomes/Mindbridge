@@ -42,7 +42,7 @@ describe('Memories API', () => {
   });
 
   describe('POST /v1/memories', () => {
-    it('creates a project memory and points Location at it', async () => {
+    it('creates a project memory and points Location at it', { tags: ['INT-01'] }, async () => {
       const response = await create(memoryInput());
 
       expect(response.statusCode).toBe(201);
@@ -52,13 +52,13 @@ describe('Memories API', () => {
       expect(response.headers.location).toBe(`/v1/memories/${memory.id}`);
     });
 
-    it('creates a global memory when project is omitted', async () => {
+    it('creates a global memory when project is omitted', { tags: ['INT-01'] }, async () => {
       const { project: _omitted, ...input } = memoryInput({ type: 'user' });
       const memory = await createOk(input);
       expect(memory.project).toBeNull();
     });
 
-    it('trims description and content', async () => {
+    it('trims description and content', { tags: ['INT-01'] }, async () => {
       const memory = await createOk(
         memoryInput({ description: '  Use pnpm  ', content: '\n pnpm only \n' }),
       );
@@ -72,7 +72,7 @@ describe('Memories API', () => {
       ['description is blank', { description: '   ' }, 'body.description'],
       ['content is too long', { content: 'x'.repeat(10_001) }, 'body.content'],
       ['project is a raw URL', { project: 'https://github.com/Acme/Widgets.git' }, 'body.project'],
-    ])('returns 400 when %s', async (_case, override, path) => {
+    ])('returns 400 when %s', { tags: ['INT-01'] }, async (_case, override, path) => {
       const response = await create({ ...memoryInput(), ...override });
 
       expect(response.statusCode).toBe(400);
@@ -84,26 +84,30 @@ describe('Memories API', () => {
       });
     });
 
-    it('returns 400 for unknown fields', async () => {
+    it('returns 400 for unknown fields', { tags: ['INT-01'] }, async () => {
       const response = await create({ ...memoryInput(), embedding: [0.1, 0.2] });
       expect(response.statusCode).toBe(400);
     });
 
-    it('returns 409 when the name already exists in the same project', async () => {
-      await createOk(memoryInput());
-      const response = await create(memoryInput({ content: 'A different fact' }));
+    it(
+      'returns 409 when the name already exists in the same project',
+      { tags: ['INT-02'] },
+      async () => {
+        await createOk(memoryInput());
+        const response = await create(memoryInput({ content: 'A different fact' }));
 
-      expect(response.statusCode).toBe(409);
-      expect(response.json()).toMatchObject({ status: 409, code: 'CONFLICT' });
-    });
+        expect(response.statusCode).toBe(409);
+        expect(response.json()).toMatchObject({ status: 409, code: 'CONFLICT' });
+      },
+    );
 
-    it('returns 409 when a global name is reused globally', async () => {
+    it('returns 409 when a global name is reused globally', { tags: ['INT-02'] }, async () => {
       await createOk(memoryInput({ project: null }));
       const response = await create(memoryInput({ project: null }));
       expect(response.statusCode).toBe(409);
     });
 
-    it('allows the same name in different scopes', async () => {
+    it('allows the same name in different scopes', { tags: ['INT-02'] }, async () => {
       await createOk(memoryInput({ project: WIDGETS }));
       await createOk(memoryInput({ project: GADGETS }));
       await createOk(memoryInput({ project: null }));
@@ -112,7 +116,7 @@ describe('Memories API', () => {
     });
   });
 
-  describe('GET /v1/memories/:id', () => {
+  describe('GET /v1/memories/:id', { tags: ['INT-03'] }, () => {
     it('returns the memory', async () => {
       const created = await createOk(memoryInput());
       const response = await ctx.inject({ method: 'GET', url: `/v1/memories/${created.id}` });
@@ -121,14 +125,14 @@ describe('Memories API', () => {
       expect(response.json()).toEqual(created);
     });
 
-    it('returns 404 for an unknown id', async () => {
+    it('returns 404 for an unknown id', { tags: ['INT-05'] }, async () => {
       const response = await ctx.inject({ method: 'GET', url: `/v1/memories/${randomUUID()}` });
       expect(response.statusCode).toBe(404);
       expect(response.json()).toMatchObject({ code: 'NOT_FOUND' });
     });
   });
 
-  describe('GET /v1/memories', () => {
+  describe('GET /v1/memories', { tags: ['INT-04'] }, () => {
     beforeEach(async () => {
       await createOk(memoryInput({ project: null, type: 'user', name: 'prefers-concise-answers' }));
       await createOk(memoryInput({ project: WIDGETS, type: 'feedback', name: 'uses-pnpm' }));
@@ -192,7 +196,7 @@ describe('Memories API', () => {
     const patch = (id: string, payload: object) =>
       ctx.inject({ method: 'PATCH', url: `/v1/memories/${id}`, payload });
 
-    it('updates the given fields and bumps updatedAt', async () => {
+    it('updates the given fields and bumps updatedAt', { tags: ['INT-05'] }, async () => {
       const created = await createOk(memoryInput());
       await sleep(5);
 
@@ -207,27 +211,31 @@ describe('Memories API', () => {
       expect(Date.parse(updated.updatedAt)).toBeGreaterThan(Date.parse(created.updatedAt));
     });
 
-    it('returns 409 when renaming onto an existing name in the same scope', async () => {
-      await createOk(memoryInput({ name: 'taken' }));
-      const other = await createOk(memoryInput({ name: 'free' }));
+    it(
+      'returns 409 when renaming onto an existing name in the same scope',
+      { tags: ['INT-02'] },
+      async () => {
+        await createOk(memoryInput({ name: 'taken' }));
+        const other = await createOk(memoryInput({ name: 'free' }));
 
-      const response = await patch(other.id, { name: 'taken' });
-      expect(response.statusCode).toBe(409);
-    });
+        const response = await patch(other.id, { name: 'taken' });
+        expect(response.statusCode).toBe(409);
+      },
+    );
 
-    it('returns 400 for an empty patch', async () => {
+    it('returns 400 for an empty patch', { tags: ['INT-05'] }, async () => {
       const created = await createOk(memoryInput());
       const response = await patch(created.id, {});
       expect(response.statusCode).toBe(400);
     });
 
-    it('returns 404 for an unknown id', async () => {
+    it('returns 404 for an unknown id', { tags: ['INT-05'] }, async () => {
       const response = await patch(randomUUID(), { content: 'x' });
       expect(response.statusCode).toBe(404);
     });
   });
 
-  describe('DELETE /v1/memories/:id', () => {
+  describe('DELETE /v1/memories/:id', { tags: ['INT-06'] }, () => {
     it('deletes the memory', async () => {
       const created = await createOk(memoryInput());
 
@@ -242,7 +250,7 @@ describe('Memories API', () => {
       expect(after.statusCode).toBe(404);
     });
 
-    it('returns 404 for an unknown id', async () => {
+    it('returns 404 for an unknown id', { tags: ['INT-05'] }, async () => {
       const response = await ctx.inject({
         method: 'DELETE',
         url: `/v1/memories/${randomUUID()}`,

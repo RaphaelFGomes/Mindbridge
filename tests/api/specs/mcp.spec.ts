@@ -25,7 +25,7 @@ const savedMemory = (result: CallToolResult) => {
 };
 
 test.describe('MCP server (stdio)', () => {
-  test('offers the memory tools', async ({ connectMcp }) => {
+  test('offers the memory tools', { tag: '@BB-07' }, async ({ connectMcp }) => {
     const client = await connectMcp();
     const { tools } = await client.listTools();
 
@@ -40,108 +40,110 @@ test.describe('MCP server (stdio)', () => {
     expect(client.getServerVersion()?.name).toBe('mindbridge');
   });
 
-  test('a memory saved through MCP is stored by the API in the current project', async ({
-    connectMcp,
-    memories,
-    project,
-  }) => {
-    const client = await connectMcp();
-
-    const saved = savedMemory(
-      await call(client, 'save_memory', {
-        type: 'project',
-        name: 'deploy-freeze',
-        description: 'No deploys until the 2nd',
-        content: 'Release freeze agreed with the platform team.',
-      }),
-    );
-    memories.track(saved.id);
-
-    const stored = await memories.listOk({ project, includeGlobal: false });
-    expect(stored.items).toEqual([saved]);
-    expect(saved.project).toBe(project);
-  });
-
-  test('what the API stores is what memory_index and get_memory return', async ({
-    connectMcp,
-    memories,
-    memory,
-    project,
-  }) => {
-    const created = await memories.createOk(memory({ content: 'Use pnpm 12 or newer.' }));
-    const client = await connectMcp();
-
-    const index = await call(client, 'memory_index');
-    expect(text(index)).toContain(`## Project ${project} (1)`);
-    expect(text(index)).toContain(`[feedback] ${created.name}`);
-
-    const read = await call(client, 'get_memory', { id: created.id });
-    expect(text(read)).toContain('Use pnpm 12 or newer.');
-    expect(read.structuredContent).toEqual({ memory: created });
-  });
-
-  test('updates and deletes made through MCP reach the API', async ({
-    connectMcp,
-    memories,
-    memory,
-  }) => {
-    const created = await memories.createOk(memory());
-    const client = await connectMcp();
-
-    const updated = savedMemory(
-      await call(client, 'update_memory', { id: created.id, content: 'Updated over MCP.' }),
-    );
-    expect(updated.content).toBe('Updated over MCP.');
-    expect(await (await memories.get(created.id)).json()).toMatchObject({
-      content: 'Updated over MCP.',
-    });
-
-    const deleted = await call(client, 'delete_memory', { id: created.id });
-    expect(text(deleted)).toBe(`Deleted memory ${created.id}.`);
-    expect((await memories.get(created.id)).status()).toBe(404);
-  });
-
-  test('detects the project from the git remote of its working directory', async ({
-    connectMcp,
-    memories,
-  }) => {
-    const id = randomUUID();
-    const repo = mkdtempSync(join(tmpdir(), 'mindbridge-e2e-'));
-    try {
-      execFileSync('git', ['init', '--quiet'], { cwd: repo });
-      execFileSync('git', ['remote', 'add', 'origin', `git@github.com:API-Tests/${id}.git`], {
-        cwd: repo,
-      });
-      const client = await connectMcp({ project: null, cwd: repo });
+  test(
+    'a memory saved through MCP is stored by the API in the current project',
+    { tag: '@BB-07' },
+    async ({ connectMcp, memories, project }) => {
+      const client = await connectMcp();
 
       const saved = savedMemory(
         await call(client, 'save_memory', {
-          type: 'reference',
-          name: 'runbook',
-          description: 'Where the runbook lives',
-          content: 'See the team wiki, section Operations.',
+          type: 'project',
+          name: 'deploy-freeze',
+          description: 'No deploys until the 2nd',
+          content: 'Release freeze agreed with the platform team.',
         }),
       );
       memories.track(saved.id);
 
-      expect(saved.project).toBe(`github.com/api-tests/${id}`);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
-    }
-  });
+      const stored = await memories.listOk({ project, includeGlobal: false });
+      expect(stored.items).toEqual([saved]);
+      expect(saved.project).toBe(project);
+    },
+  );
 
-  test('reports a rejected API key as a tool error the assistant can act on', async ({
-    connectMcp,
-  }) => {
-    const client = await connectMcp({ apiKey: `mb_${'A'.repeat(43)}` });
+  test(
+    'what the API stores is what memory_index and get_memory return',
+    { tag: '@BB-07' },
+    async ({ connectMcp, memories, memory, project }) => {
+      const created = await memories.createOk(memory({ content: 'Use pnpm 12 or newer.' }));
+      const client = await connectMcp();
 
-    const result = await call(client, 'memory_index');
+      const index = await call(client, 'memory_index');
+      expect(text(index)).toContain(`## Project ${project} (1)`);
+      expect(text(index)).toContain(`[feedback] ${created.name}`);
 
-    expect(result.isError).toBe(true);
-    expect(text(result)).toMatch(/MINDBRIDGE_API_KEY/);
-  });
+      const read = await call(client, 'get_memory', { id: created.id });
+      expect(text(read)).toContain('Use pnpm 12 or newer.');
+      expect(read.structuredContent).toEqual({ memory: created });
+    },
+  );
 
-  test('refuses to start without an API key and says how to get one', () => {
+  test(
+    'updates and deletes made through MCP reach the API',
+    { tag: '@BB-07' },
+    async ({ connectMcp, memories, memory }) => {
+      const created = await memories.createOk(memory());
+      const client = await connectMcp();
+
+      const updated = savedMemory(
+        await call(client, 'update_memory', { id: created.id, content: 'Updated over MCP.' }),
+      );
+      expect(updated.content).toBe('Updated over MCP.');
+      expect(await (await memories.get(created.id)).json()).toMatchObject({
+        content: 'Updated over MCP.',
+      });
+
+      const deleted = await call(client, 'delete_memory', { id: created.id });
+      expect(text(deleted)).toBe(`Deleted memory ${created.id}.`);
+      expect((await memories.get(created.id)).status()).toBe(404);
+    },
+  );
+
+  test(
+    'detects the project from the git remote of its working directory',
+    { tag: '@BB-07' },
+    async ({ connectMcp, memories }) => {
+      const id = randomUUID();
+      const repo = mkdtempSync(join(tmpdir(), 'mindbridge-e2e-'));
+      try {
+        execFileSync('git', ['init', '--quiet'], { cwd: repo });
+        execFileSync('git', ['remote', 'add', 'origin', `git@github.com:API-Tests/${id}.git`], {
+          cwd: repo,
+        });
+        const client = await connectMcp({ project: null, cwd: repo });
+
+        const saved = savedMemory(
+          await call(client, 'save_memory', {
+            type: 'reference',
+            name: 'runbook',
+            description: 'Where the runbook lives',
+            content: 'See the team wiki, section Operations.',
+          }),
+        );
+        memories.track(saved.id);
+
+        expect(saved.project).toBe(`github.com/api-tests/${id}`);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  test(
+    'reports a rejected API key as a tool error the assistant can act on',
+    { tag: '@BB-07' },
+    async ({ connectMcp }) => {
+      const client = await connectMcp({ apiKey: `mb_${'A'.repeat(43)}` });
+
+      const result = await call(client, 'memory_index');
+
+      expect(result.isError).toBe(true);
+      expect(text(result)).toMatch(/MINDBRIDGE_API_KEY/);
+    },
+  );
+
+  test('refuses to start without an API key and says how to get one', { tag: '@BB-07' }, () => {
     const server = fileURLToPath(new URL('../../../apps/mcp/dist/index.js', import.meta.url));
     const run = spawnSync(process.execPath, [server], {
       env: { PATH: process.env.PATH ?? '' },

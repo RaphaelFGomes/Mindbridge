@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runMigrations } from '../../src/db/migrate.js';
 import { createTestContext, memoryInput, type TestContext } from './helpers.js';
 
-describe('database migrations', () => {
+describe('database migrations', { tags: ['INT-09'] }, () => {
   let ctx: TestContext;
 
   beforeAll(async () => {

@@ -6,7 +6,7 @@ import { apiKeys } from '../../src/db/schema.js';
 import { hashApiKey } from '../../src/modules/api-keys/api-key.js';
 import { createTestContext, type TestContext } from './helpers.js';
 
-describe('API keys', () => {
+describe('API keys', { tags: ['INT-07'] }, () => {
   let ctx: TestContext;
 
   const listWith = (key: string) =>

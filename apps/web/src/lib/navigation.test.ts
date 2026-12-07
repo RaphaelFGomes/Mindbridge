@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { safeNextPath } from './navigation';
 
-describe('safeNextPath', () => {
+describe('safeNextPath', { tags: ['U-WEB-04'] }, () => {
   it.each([
     '/memories',
     '/memories/123?saved=1',

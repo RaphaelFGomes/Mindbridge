@@ -3,7 +3,7 @@ import { isConnectionFailure, isUniqueViolation } from './errors.js';
 
 const pgError = (code: string) => Object.assign(new Error('pg'), { code });
 
-describe('isUniqueViolation', () => {
+describe('isUniqueViolation', { tags: ['U-API-05'] }, () => {
   it('detects a direct unique violation', () => {
     expect(isUniqueViolation(pgError('23505'))).toBe(true);
   });
@@ -25,7 +25,7 @@ describe('isUniqueViolation', () => {
   });
 });
 
-describe('isConnectionFailure', () => {
+describe('isConnectionFailure', { tags: ['U-API-05'] }, () => {
   // The shape node-postgres drivers produce when Postgres is down: an AggregateError
   // (one attempt per address) wrapped by the ORM.
   const refused = () =>

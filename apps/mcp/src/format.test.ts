@@ -14,7 +14,7 @@ const memory = (overrides: Partial<Memory> = {}): Memory => ({
   ...overrides,
 });
 
-describe('renderMemory', () => {
+describe('renderMemory', { tags: ['U-MCP-05'] }, () => {
   it('renders a project memory', () => {
     expect(renderMemory(memory())).toBe(
       [
@@ -34,7 +34,7 @@ describe('renderMemory', () => {
   });
 });
 
-describe('renderIndex', () => {
+describe('renderIndex', { tags: ['U-MCP-03'] }, () => {
   const global = memory({ id: 'id-2', project: null, type: 'user', name: 'prefers-concise' });
 
   it('lists project memories, then global ones, then how to read one', () => {
@@ -80,7 +80,7 @@ describe('renderIndex', () => {
   });
 });
 
-describe('renderHandoff', () => {
+describe('renderHandoff', { tags: ['U-MCP-06'] }, () => {
   it('renders the sections in order, every entry trimmed and on its own line', () => {
     expect(
       renderHandoff({
@@ -110,7 +110,7 @@ describe('renderHandoff', () => {
   });
 });
 
-describe('handoffDescription', () => {
+describe('handoffDescription', { tags: ['U-MCP-06'] }, () => {
   it('fits the goal on one line', () => {
     expect(handoffDescription('Ship\n  the   CLI ')).toBe('Session handoff: Ship the CLI');
   });

@@ -8,7 +8,7 @@ import {
   updateMemoryBodySchema,
 } from './memory.schemas.js';
 
-describe('memoryNameSchema', () => {
+describe('memoryNameSchema', { tags: ['U-API-08'] }, () => {
   it.each(['a', 'prefers-pnpm', 'v2-api-design'])('accepts %j', (name) => {
     expect(memoryNameSchema.safeParse(name).success).toBe(true);
   });
@@ -26,7 +26,7 @@ describe('memoryNameSchema', () => {
   });
 });
 
-describe('projectKeySchema', () => {
+describe('projectKeySchema', { tags: ['U-API-08'] }, () => {
   it.each([
     'github.com/acme/widgets',
     'gitlab.example.org/group/sub/repo',
@@ -47,7 +47,7 @@ describe('projectKeySchema', () => {
   });
 });
 
-describe('createMemoryBodySchema text fields', () => {
+describe('createMemoryBodySchema text fields', { tags: ['U-API-08'] }, () => {
   const body = (description: string) => ({
     type: 'feedback',
     name: 'prefers-pnpm',
@@ -69,7 +69,7 @@ describe('createMemoryBodySchema text fields', () => {
   });
 });
 
-describe('updateMemoryBodySchema', () => {
+describe('updateMemoryBodySchema', { tags: ['U-API-08'] }, () => {
   it('rejects an empty patch', () => {
     expect(updateMemoryBodySchema.safeParse({}).success).toBe(false);
   });
@@ -87,7 +87,7 @@ describe('updateMemoryBodySchema', () => {
   });
 });
 
-describe('listMemoriesQuerySchema', () => {
+describe('listMemoriesQuerySchema', { tags: ['U-API-08'] }, () => {
   it('applies defaults', () => {
     expect(listMemoriesQuerySchema.parse({})).toEqual({
       includeGlobal: true,
@@ -118,7 +118,7 @@ describe('listMemoriesQuerySchema', () => {
   });
 });
 
-describe('toMemoryDto', () => {
+describe('toMemoryDto', { tags: ['U-API-08'] }, () => {
   it('serializes timestamps as ISO 8601 strings', () => {
     const createdAt = new Date('2026-01-02T03:04:05.678Z');
     const dto = toMemoryDto({
@@ -136,7 +136,7 @@ describe('toMemoryDto', () => {
   });
 });
 
-describe('validation messages', () => {
+describe('validation messages', { tags: ['U-API-08'] }, () => {
   const message = (result: { error?: { issues: { message: string }[] } }) =>
     result.error?.issues.map((issue) => issue.message).join(' | ');
   const body = (overrides: Record<string, unknown>) => ({

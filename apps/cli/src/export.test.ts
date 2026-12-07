@@ -22,7 +22,7 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('renderBlock', () => {
+describe('renderBlock', { tags: ['U-CLI-09'] }, () => {
   it('groups memories by type, in a fixed order, and marks global ones', () => {
     const block = renderBlock(PROJECT, [
       memory({ name: 'concise', type: 'user', project: null, content: 'Short answers.' }),
@@ -74,7 +74,7 @@ describe('renderBlock', () => {
   });
 });
 
-describe('mergeBlock', () => {
+describe('mergeBlock', { tags: ['U-CLI-09'] }, () => {
   const block = `${START}\nnew\n${END}`;
 
   it('creates the file, after an optional header', () => {
@@ -102,12 +102,12 @@ describe('mergeBlock', () => {
     ['two starts', `${START}\n${START}\n${END}\n`],
     ['two ends', `${START}\n${END}\n${END}\n`],
     ['the end before the start', `${END}\n${START}\n`],
-  ])('refuses %s', (_case, existing) => {
+  ])('refuses %s', { tags: ['U-CLI-10'] }, (_case, existing) => {
     expect(mergeBlock(existing, block)).toBeNull();
   });
 });
 
-describe('planExport and applyPlan', () => {
+describe('planExport and applyPlan', { tags: ['U-CLI-09'] }, () => {
   const block = renderBlock(PROJECT, [memory({ name: 'pnpm', project: PROJECT })]);
 
   it('writes AGENTS.md when the repository has nothing else', async () => {
@@ -193,13 +193,17 @@ describe('planExport and applyPlan', () => {
     expect(read(dir, '.github/copilot-instructions.md')).toBe(`${block}\n`);
   });
 
-  it('fails before writing anything when a file has broken markers', async () => {
-    const dir = repo({ 'AGENTS.md': `${START}\nno end\n`, 'CLAUDE.md': '# Claude\n' });
-    await expect(planExport(dir, block)).rejects.toThrow(
-      'AGENTS.md: the Mindbridge markers are broken (each must appear once, start before end). Fix or remove them, then export again.',
-    );
-    expect(read(dir, 'CLAUDE.md')).toBe('# Claude\n');
-  });
+  it(
+    'fails before writing anything when a file has broken markers',
+    { tags: ['U-CLI-10'] },
+    async () => {
+      const dir = repo({ 'AGENTS.md': `${START}\nno end\n`, 'CLAUDE.md': '# Claude\n' });
+      await expect(planExport(dir, block)).rejects.toThrow(
+        'AGENTS.md: the Mindbridge markers are broken (each must appear once, start before end). Fix or remove them, then export again.',
+      );
+      expect(read(dir, 'CLAUDE.md')).toBe('# Claude\n');
+    },
+  );
 
   it('reports a file it cannot read', async () => {
     const dir = repo({}, ['AGENTS.md']);

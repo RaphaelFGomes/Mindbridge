@@ -8,3 +8,5 @@ coverage/
 apps/api/openapi.json
 **/src/generated/
 docs/test-map.html
+docs/test-cases.md
+docs/test-cases.json

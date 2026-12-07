@@ -6,7 +6,7 @@ const PROJECT = 'github.com/acme/widgets';
 const INTRO =
   "You are picking up work another AI assistant started. Below: where its session stopped, the state of the repository, and what Mindbridge (the memory the user's assistants share) knows about this project and the user.";
 
-describe('formatHandoff', () => {
+describe('formatHandoff', { tags: ['U-CLI-08'] }, () => {
   const handoff = memory({
     name: 'handoff',
     project: PROJECT,

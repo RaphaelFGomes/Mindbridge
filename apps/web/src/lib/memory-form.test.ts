@@ -19,7 +19,7 @@ const values = readValues(
   }),
 );
 
-describe('payloads', () => {
+describe('payloads', { tags: ['U-WEB-02'] }, () => {
   it('creates a project memory with a normalized project key', () => {
     expect(toNewMemory(values)).toEqual({
       type: 'feedback',
@@ -54,7 +54,7 @@ describe('payloads', () => {
   });
 });
 
-describe('toFormState', () => {
+describe('toFormState', { tags: ['U-WEB-02'] }, () => {
   it('maps API field errors onto form fields', () => {
     const error = new MindbridgeApiError(400, 'VALIDATION_ERROR', 'The request is invalid.', [
       { path: 'body.name', message: 'must be kebab-case' },

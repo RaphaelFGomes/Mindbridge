@@ -1,22 +1,43 @@
 /**
- * Builds the test map from its source, docs/test-map.md:
+ * Builds the test map and the test case suite from one source, docs/test-map.md:
  * - docs/test-map.html: an interactive mind map, self-contained (no library, no
  *   network): open it in a browser.
  * - docs/test-map.mm: the same map for Freeplane or FreeMind (XMind imports it).
- * Run: pnpm docs:test-map. CI fails when the two files are out of date.
+ * - docs/test-cases.md, .csv and .json: the test cases, readable, ready to import
+ *   into a test management tool, and declared as tags by the Vitest configs.
+ * Each automated test carries the ID of its case (Vitest `tags`, Playwright
+ * `tag`). It fails when a test has none, when an ID is no case, and when a case
+ * lacks steps, an expected result or a status.
+ * Run: pnpm docs:test-map (or with --tests to list the automated tests).
+ * CI fails when the generated files are out of date.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
 
-const SOURCE = new URL('../docs/test-map.md', import.meta.url);
-const output = (extension) => new URL(`../docs/test-map.${extension}`, import.meta.url);
+const ROOT = new URL('../', import.meta.url);
+const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
+const write = (path, content) => writeFileSync(new URL(path, ROOT), content);
 
 /** One colour per top-level branch, readable on light and dark backgrounds. */
 const PALETTE = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#0891b2', '#db2777'];
 
-/** Markdown escapes (\\_, \\*) read as the characters they stand for. */
+const STATUS = {
+  automated: { mark: '⚙', label: 'Automated' },
+  manual: { mark: '✋', label: 'Manual' },
+  planned: { mark: '🔧', label: 'To automate' },
+};
+
+/** Markdown escapes (\_, \*) read as the characters they stand for. */
 const unescape = (text) => text.replace(/\\([\\`*_{}[\]()#+\-.!|])/gu, '$1');
 
-/** Headings and bullets become nodes; anything else (prose, comments) is skipped. */
+/**
+ * Headings and bullets become the map's nodes. A case is a bullet starting with
+ * its ID in backticks; under it, "▸" bullets are its steps, "✓" its expected
+ * result, "⚙" what automates it (path › test or job), "✋" why it is manual and
+ * "🔧" how it will be automated. Anything else (prose, comments) is skipped.
+ */
 export function parseOutline(markdown) {
   const root = { text: '', children: [] };
   const stack = [{ depth: 0, node: root }];
@@ -28,8 +49,8 @@ export function parseOutline(markdown) {
       if (line.includes('-->')) inComment = false;
       continue;
     }
-    const heading = /^(#{1,6})\s+(.+)$/.exec(line);
-    const bullet = /^(\s*)[-*]\s+(.+)$/.exec(line);
+    const heading = /^(#{1,6})\s+(.+)$/u.exec(line);
+    const bullet = /^(\s*)[-*]\s+(.+)$/u.exec(line);
     let depth;
     let text;
     if (heading) {
@@ -43,25 +64,228 @@ export function parseOutline(markdown) {
       continue;
     }
     while (stack.at(-1).depth >= depth) stack.pop();
-    // A "✓" bullet is the expected result of the scenario just above it.
-    if (bullet && text.startsWith('✓')) {
-      stack.at(-1).node.expected = unescape(text.slice(1).trim());
+    const parent = stack.at(-1).node;
+    const detail = bullet ? /^(✓|▸|⚙|✋|🔧)\s*(.*)$/u.exec(text.trim()) : null;
+    if (detail) {
+      const [, mark, value] = detail;
+      const content = unescape(value.trim());
+      if (mark === '✓') parent.expected = content;
+      if (mark === '▸') (parent.steps ??= []).push(content);
+      if (mark === '⚙') (parent.automated ??= []).push(content);
+      if (mark === '✋') parent.manual = content;
+      if (mark === '🔧') parent.planned = content;
       continue;
     }
-    const node = { text: unescape(text.trim()), children: [] };
-    stack.at(-1).node.children.push(node);
+    const id = bullet ? /^`([^`]+)`\s+(.+)$/u.exec(text.trim()) : null;
+    const node = id
+      ? { id: id[1], text: unescape(id[2].trim()), children: [] }
+      : { text: unescape(text.trim()), children: [] };
+    parent.children.push(node);
     stack.push({ depth, node });
   }
   if (root.children.length !== 1) throw new Error('The outline needs exactly one top heading.');
-  const missing = [];
-  (function check(node) {
-    if (node.children.length === 0 && !node.expected) missing.push(node.text);
-    node.children.forEach(check);
-  })(root.children[0]);
-  if (missing.length > 0) {
-    throw new Error(`Scenarios without an expected result ("✓" line):\n- ${missing.join('\n- ')}`);
-  }
   return root.children[0];
+}
+
+/** Every case of the tree, with the group, layer and area it sits in. */
+export function casesOf(tree) {
+  const cases = [];
+  (function walk(node, trail) {
+    if (node.children.length === 0) {
+      const [group = '', layer = '', area = ''] = trail;
+      cases.push({ node, group, layer, area });
+      return;
+    }
+    for (const child of node.children) walk(child, node === tree ? [] : [...trail, node.text]);
+  })(tree, []);
+  return cases;
+}
+
+const statusOf = (node) =>
+  (node.automatedBy ?? node.automated ?? []).length > 0
+    ? 'automated'
+    : node.manual
+      ? 'manual'
+      : node.planned
+        ? 'planned'
+        : undefined;
+
+/** The automated tests in the repository: test files, with their tests and describe blocks. */
+export function inventory() {
+  const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+    cwd: new URL(ROOT),
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((path) => /\.(?:test|spec)\.(?:ts|tsx|mjs)$|\.pact\.ts$/u.test(path))
+    .filter((path) => existsSync(new URL(path, ROOT)));
+  const NOT_TESTS = new Set([
+    'step',
+    'use',
+    'beforeEach',
+    'afterEach',
+    'beforeAll',
+    'afterAll',
+    'configure',
+    'info',
+    'extend',
+    'fixme',
+    'slow',
+  ]);
+  const result = new Map();
+  for (const path of files) {
+    const source = ts.createSourceFile(
+      path,
+      read(path),
+      ts.ScriptTarget.Latest,
+      true,
+      path.endsWith('.mjs') ? ts.ScriptKind.JS : ts.ScriptKind.TSX,
+    );
+    const tests = [];
+    const titles = new Set();
+    const chainOf = (call) => {
+      const chain = [];
+      let expression = call.expression;
+      for (;;) {
+        if (ts.isPropertyAccessExpression(expression)) {
+          chain.unshift(expression.name.text);
+          expression = expression.expression;
+        } else if (ts.isCallExpression(expression)) {
+          expression = expression.expression;
+        } else break;
+      }
+      if (ts.isIdentifier(expression)) chain.unshift(expression.text);
+      return chain;
+    };
+    const titleOf = (call) => {
+      const [first] = call.arguments;
+      if (!first) return undefined;
+      if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) return first.text;
+      if (ts.isTemplateExpression(first)) return first.getText(source).slice(1, -1);
+      return undefined;
+    };
+    /** The case IDs a call declares: Vitest's `tags`, Playwright's `tag` (its "@" dropped). */
+    const tagsOf = (call) => {
+      const options = call.arguments[1];
+      if (!options || !ts.isObjectLiteralExpression(options)) return [];
+      const ids = [];
+      for (const property of options.properties) {
+        if (!ts.isPropertyAssignment(property)) continue;
+        if (!['tags', 'tag'].includes(property.name.getText(source))) continue;
+        const values = ts.isArrayLiteralExpression(property.initializer)
+          ? property.initializer.elements
+          : [property.initializer];
+        for (const value of values) {
+          if (ts.isStringLiteral(value)) ids.push(value.text.replace(/^@/u, ''));
+        }
+      }
+      return ids;
+    };
+    const carriers = [];
+    const visit = (node, describes, inherited, open) => {
+      if (ts.isCallExpression(node)) {
+        const chain = chainOf(node);
+        const title = titleOf(node);
+        const isDescribe =
+          chain[0] === 'describe' || (chain[0] === 'test' && chain[1] === 'describe');
+        const isTest =
+          (chain[0] === 'it' || chain[0] === 'test') &&
+          !isDescribe &&
+          !chain.slice(1).some((name) => NOT_TESTS.has(name));
+        if (title !== undefined && (isDescribe || isTest)) {
+          titles.add(title);
+          const own = tagsOf(node);
+          const carrier =
+            own.length > 0 ? { title, describe: isDescribe, tags: own, count: 0 } : undefined;
+          if (carrier) carriers.push(carrier);
+          const tags = [...new Set([...inherited, ...own])];
+          const active = carrier ? [...open, carrier] : open;
+          if (isTest) {
+            tests.push({ title, describes, tags });
+            for (const holder of active) holder.count++;
+            return;
+          }
+          node.arguments.forEach((argument) =>
+            ts.forEachChild(argument, (child) => visit(child, [...describes, title], tags, active)),
+          );
+          return;
+        }
+      }
+      ts.forEachChild(node, (child) => visit(child, describes, inherited, open));
+    };
+    visit(source, [], [], []);
+    if (tests.length > 0) result.set(path, { tests, titles, carriers });
+  }
+  return result;
+}
+
+/**
+ * Checks the cases against the tests, and links them: each case gets
+ * `automatedBy` (the tests tagged with its ID, then its "⚙" CI or config links)
+ * and `testCount`. Returns the problems found.
+ */
+export function check(tree, tests) {
+  const problems = [];
+  const ids = new Map();
+  const cases = casesOf(tree);
+  for (const { node } of cases) {
+    const name = node.id ?? node.text;
+    if (!node.id) problems.push(`"${node.text}" has no ID (\`ID\` before its title).`);
+    else if (!/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/u.test(node.id))
+      problems.push(`${name}: the ID should look like U-API-01.`);
+    else if (ids.has(node.id)) problems.push(`${name}: the ID is used twice.`);
+    else ids.set(node.id, node);
+  }
+  const tagged = new Map();
+  for (const [path, file] of tests) {
+    for (const carrier of file.carriers) {
+      for (const id of carrier.tags) {
+        if (!ids.has(id)) problems.push(`${path} › ${carrier.title}: "${id}" is no case ID.`);
+        if (!tagged.has(id)) tagged.set(id, []);
+        tagged.get(id).push({ path, ...carrier });
+      }
+    }
+    for (const test of file.tests) {
+      if (test.tags.length === 0) {
+        problems.push(
+          `${path} › ${[...test.describes, test.title].join(' › ')}: tag it (or its describe) with its case ID.`,
+        );
+      }
+    }
+  }
+  for (const { node } of cases) {
+    const name = node.id ?? node.text;
+    const carriers = tagged.get(node.id) ?? [];
+    node.automatedBy = [
+      ...carriers.map(
+        (carrier) =>
+          `${carrier.path} › ${carrier.title}${carrier.describe ? ` (${carrier.count} tests)` : ''}`,
+      ),
+      ...(node.automated ?? []),
+    ];
+    node.testCount = carriers.reduce((sum, carrier) => sum + carrier.count, 0);
+    if (!node.steps) problems.push(`${name}: no steps ("▸").`);
+    if (!node.expected) problems.push(`${name}: no expected result ("✓").`);
+    const statuses = [node.automatedBy.length > 0, node.manual, node.planned].filter(Boolean);
+    if (statuses.length !== 1) {
+      problems.push(
+        `${name}: needs exactly one status: tests tagged with its ID or "⚙" links, "✋" or "🔧".`,
+      );
+    }
+    for (const reference of node.automated ?? []) {
+      const [path, text] = reference.split(' › ').map((part) => part.trim());
+      if (tests.has(path)) {
+        problems.push(
+          `${name}: tag the tests in ${path} with "${node.id}" instead of linking them.`,
+        );
+      } else if (!existsSync(new URL(path, ROOT))) {
+        problems.push(`${name}: ${path} does not exist.`);
+      } else if (text !== undefined && !read(path).includes(text)) {
+        problems.push(`${name}: "${text}" is not in ${path}.`);
+      }
+    }
+  }
+  return problems;
 }
 
 /**
@@ -75,6 +299,16 @@ const encode = (text) =>
     (character) => `&#x${character.codePointAt(0).toString(16)};`,
   );
 
+const detailLines = (node) => [
+  `Expected: ${node.expected}`,
+  `Steps: ${node.steps.join(' / ')}`,
+  node.automatedBy.length > 0
+    ? `Automated by: ${node.automatedBy.join(' ; ')}`
+    : node.manual
+      ? `Manual: ${node.manual}`
+      : `To automate: ${node.planned}`,
+];
+
 /** FreeMind 1.0.1 format, which Freeplane and FreeMind open and XMind imports. */
 export function toMindMap(tree) {
   const lines = [
@@ -82,25 +316,29 @@ export function toMindMap(tree) {
     '<!-- Generated from docs/test-map.md by pnpm docs:test-map -->',
   ];
   const sizes = [20, 16, 13];
-  const write = (node, depth, colour, side) => {
+  const visit = (node, depth, colour, side) => {
     const pad = '  '.repeat(depth + 1);
-    const attributes = [`TEXT="${encode(node.text)}"`];
+    const label = node.id ? `${node.id} ${STATUS[statusOf(node)].mark} ${node.text}` : node.text;
+    const attributes = [`TEXT="${encode(label)}"`];
     if (side) attributes.push(`POSITION="${side}"`);
     if (colour) attributes.push(`COLOR="${colour}"`);
-    // Open on the layers: their scenarios unfold on a click.
+    // Open on the layers: their cases unfold on a click.
     if (depth >= 2 && node.children.length > 0) attributes.push('FOLDED="true"');
     lines.push(`${pad}<node ${attributes.join(' ')}>`);
     if (colour) lines.push(`${pad}  <edge COLOR="${colour}" WIDTH="${Math.max(1, 4 - depth)}"/>`);
     if (depth < sizes.length)
       lines.push(`${pad}  <font NAME="SansSerif" SIZE="${sizes[depth]}" BOLD="true"/>`);
     if (node.expected) {
+      const paragraphs = detailLines(node)
+        .map((line) => `<p>${encode(line)}</p>`)
+        .join('');
       lines.push(
-        `${pad}  <richcontent TYPE="NOTE"><html><head></head><body><p>${encode(`Expected: ${node.expected}`)}</p></body></html></richcontent>`,
+        `${pad}  <richcontent TYPE="NOTE"><html><head></head><body>${paragraphs}</body></html></richcontent>`,
       );
     }
     node.children.forEach((child, index) => {
       const top = depth === 0;
-      write(
+      visit(
         child,
         depth + 1,
         top ? PALETTE[index % PALETTE.length] : colour,
@@ -109,9 +347,142 @@ export function toMindMap(tree) {
     });
     lines.push(`${pad}</node>`);
   };
-  write(tree, 0);
+  visit(tree, 0);
   lines.push('</map>');
   return `${lines.join('\n')}\n`;
+}
+
+/** A Markdown table cell: pipes escaped, line breaks as <br>. */
+const cell = (text) => text.replaceAll('|', '\\|').replaceAll('\n', '<br>');
+const code = (reference) => {
+  const [path, text] = reference.split(' › ');
+  return text === undefined ? `\`${path}\`` : `\`${path}\` › ${text}`;
+};
+
+/** The suite as Markdown: a summary per layer, then one table per layer or area. */
+export function toCasesMarkdown(tree, tests) {
+  const cases = casesOf(tree);
+  const count = (list, status) => list.filter(({ node }) => statusOf(node) === status).length;
+  const layers = [];
+  for (const item of cases) {
+    const key = `${item.group}\u0000${item.layer}`;
+    if (layers.at(-1)?.key !== key)
+      layers.push({ key, group: item.group, layer: item.layer, cases: [] });
+    layers.at(-1).cases.push(item);
+  }
+  const testCount = [...tests.values()].reduce((sum, file) => sum + file.tests.length, 0);
+  const lines = [
+    '# Mindbridge test cases',
+    '',
+    '<!-- Generated from docs/test-map.md by pnpm docs:test-map: edit the outline, not this file. -->',
+    '',
+    'Every test case, its steps, its expected result, and what runs it. Generated',
+    'from the outline in [test-map.md](test-map.md), which also draws the',
+    '[test map](test-map.html); as [CSV](test-cases.csv) for a test management tool',
+    '(TestRail, Qase, Xray) or a spreadsheet.',
+    '',
+    `**${cases.length} cases: ${count(cases, 'automated')} automated, ${count(cases, 'manual')} manual, ${count(cases, 'planned')} to automate.**`,
+    `Each of the ${testCount} automated tests in the repository carries the ID of its case`,
+    '(a Vitest or Playwright tag: `vitest --tags-filter U-MCP-08`, `playwright test --grep @BB-07`);',
+    'the generator fails when one does not, or names a case that does not exist.',
+    '',
+    `${STATUS.automated.mark} automated (the file and test, or the CI job, that runs it) ·`,
+    `${STATUS.manual.mark} manual (why it cannot be automated) ·`,
+    `${STATUS.planned.mark} to automate (how)`,
+    '',
+    '## Summary',
+    '',
+    '| Group | Layer | Cases | ⚙ Automated | ✋ Manual | 🔧 To automate |',
+    '| --- | --- | ---: | ---: | ---: | ---: |',
+    ...layers.map(
+      (layer) =>
+        `| ${layer.group} | ${layer.layer} | ${layer.cases.length} | ${count(layer.cases, 'automated')} | ${count(layer.cases, 'manual')} | ${count(layer.cases, 'planned')} |`,
+    ),
+    `| **Total** | | **${cases.length}** | **${count(cases, 'automated')}** | **${count(cases, 'manual')}** | **${count(cases, 'planned')}** |`,
+  ];
+  let group;
+  let layer;
+  let area;
+  for (const item of cases) {
+    if (item.group !== group) lines.push('', `## ${item.group}`);
+    if (item.group !== group || item.layer !== layer) {
+      lines.push('', `### ${item.layer}`);
+      area = undefined;
+    }
+    if (item.area !== area || item.group !== group || item.layer !== layer) {
+      if (item.area) lines.push('', `#### ${item.area}`);
+      lines.push(
+        '',
+        '| ID | Test case | Steps | Expected result | Status |',
+        '| --- | --- | --- | --- | --- |',
+      );
+    }
+    [group, layer, area] = [item.group, item.layer, item.area];
+    const { node } = item;
+    const status = statusOf(node);
+    const how =
+      status === 'automated'
+        ? node.automatedBy.map(code).join('<br>')
+        : status === 'manual'
+          ? node.manual
+          : node.planned;
+    lines.push(
+      `| ${node.id} | ${cell(node.text)} | ${cell(node.steps.map((step, index) => `${index + 1}. ${step}`).join('\n'))} | ${cell(node.expected)} | ${STATUS[status].mark} ${STATUS[status].label}:<br>${cell(how)} |`,
+    );
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+/** RFC 4180 CSV, one row per case, for test management tools and spreadsheets. */
+export function toCasesCsv(tree) {
+  const field = (text) => (/[",\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+  const rows = [
+    [
+      'ID',
+      'Group',
+      'Layer',
+      'Area',
+      'Test case',
+      'Steps',
+      'Expected result',
+      'Status',
+      'Automated by',
+      'Notes',
+    ],
+  ];
+  for (const { node, group, layer, area } of casesOf(tree)) {
+    const status = statusOf(node);
+    rows.push([
+      node.id,
+      group,
+      layer,
+      area,
+      node.text,
+      node.steps.map((step, index) => `${index + 1}. ${step}`).join('\n'),
+      node.expected,
+      STATUS[status].label,
+      node.automatedBy.join('\n'),
+      node.manual ?? node.planned ?? '',
+    ]);
+  }
+  return `${rows.map((row) => row.map(field).join(',')).join('\r\n')}\r\n`;
+}
+
+/** The suite for machines: the Vitest configs declare these IDs as test tags. */
+export function toCasesJson(tree) {
+  const cases = casesOf(tree).map(({ node, group, layer, area }) => ({
+    id: node.id,
+    title: node.text,
+    group,
+    layer,
+    area,
+    steps: node.steps,
+    expected: node.expected,
+    status: STATUS[statusOf(node)].label,
+    automatedBy: node.automatedBy,
+    notes: node.manual ?? node.planned ?? '',
+  }));
+  return `${JSON.stringify(cases, null, 2)}\n`;
 }
 
 /**
@@ -153,8 +524,8 @@ export function toHtml(tree) {
   #canvas.animate { transition: transform .3s ease; }
   #links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
   #links path { fill: none; }
-  .node { position: absolute; left: 0; top: 0; width: max-content; max-width: 320px; margin: 0; text-align: left; font: inherit;
-    color: inherit; cursor: default; border-radius: 10px; padding: 5px 10px; background: var(--card);
+  .node { position: absolute; left: 0; top: 0; width: max-content; max-width: 320px; margin: 0; text-align: left;
+    font: inherit; color: inherit; cursor: default; border-radius: 10px; padding: 5px 10px; background: var(--card);
     border: 1px solid transparent; border-left: 3px solid var(--color); transition: transform .25s ease, opacity .2s; }
   .node.branch { cursor: pointer; }
   .node:focus-visible { outline: 3px solid var(--color); outline-offset: 2px; }
@@ -166,11 +537,17 @@ export function toHtml(tree) {
   .depth-2 { font-weight: 650; padding: 6px 12px; border: 2px solid var(--color);
     background: color-mix(in srgb, var(--color) 12%, var(--card)); }
   .area { font-weight: 600; border: 1px solid color-mix(in srgb, var(--color) 50%, transparent); }
-  .scenario { font-size: 13px; max-width: 380px; }
+  .case { font-size: 13px; max-width: 400px; }
+  .depth-0, .depth-1, .depth-2 { white-space: nowrap; max-width: none; }
+  .id { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); margin-right: 6px; }
+  .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    vertical-align: 1px; white-space: nowrap; }
+  .tag.automated { background: color-mix(in srgb, var(--color) 15%, transparent); color: var(--color); }
+  .tag.manual { background: #f59e0b26; color: #b45309; }
+  .tag.planned { background: #64748b26; color: var(--muted); }
   .expected { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
   .expected::before { content: "✓ "; color: var(--color); font-weight: 700; }
   .hide-expected .expected { display: none; }
-  .depth-0, .depth-1, .depth-2 { white-space: nowrap; max-width: none; }
   .node.closed::after { content: attr(data-count); display: inline-block; margin-left: 8px; padding: 0 7px;
     border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px;
     background: var(--color); color: #fff; }
@@ -182,7 +559,7 @@ export function toHtml(tree) {
 <body>
 <header>
   <h1 id="title">Test map</h1>
-  <input id="search" type="search" placeholder="Search a scenario…" aria-label="Search a scenario">
+  <input id="search" type="search" placeholder="Search a case, an ID, a test…" aria-label="Search a case, an ID or a test">
   <span id="matches" aria-live="polite"></span>
   <button id="expand" type="button">Open all</button>
   <button id="collapse" type="button">Layers only</button>
@@ -190,7 +567,7 @@ export function toHtml(tree) {
   <button id="fit" type="button">Fit to screen</button>
   <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
   <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-  <span class="hint">Click a node to open or close it · drag or scroll to move · ⌘/Ctrl + scroll or pinch to zoom</span>
+  <span class="hint">⚙ automated · ✋ manual · 🔧 to automate · hover a case for its steps · drag or scroll to move · ⌘/Ctrl + scroll to zoom</span>
 </header>
 <main id="viewport" aria-label="Test map">
   <div id="canvas"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div>
@@ -198,6 +575,7 @@ export function toHtml(tree) {
 <script type="application/json" id="map-data">${data}</script>
 <script>
   const PALETTE = ${JSON.stringify(PALETTE)};
+  const MARKS = { automated: '⚙', manual: '✋ manual', planned: '🔧 to automate' };
   const GAP_X = 56;
   const GAP_Y = 8;
   const viewport = document.getElementById('viewport');
@@ -211,6 +589,8 @@ export function toHtml(tree) {
   document.title = tree.text + ' · test map';
   document.getElementById('title').textContent = tree.text;
   const all = [];
+  const statusOf = (node) =>
+    node.automatedBy && node.automatedBy.length ? 'automated' : node.manual ? 'manual' : node.planned ? 'planned' : '';
 
   function prepare(node, depth, colour, parent) {
     Object.assign(node, { depth, colour, parent, open: depth < 2, match: false });
@@ -218,27 +598,39 @@ export function toHtml(tree) {
     node.children.forEach((child, index) =>
       prepare(child, depth + 1, depth === 0 ? PALETTE[index % PALETTE.length] : colour, node));
     node.leaves = node.children.length === 0 ? 1 : node.children.reduce((sum, child) => sum + child.leaves, 0);
+    node.haystack = [node.id, node.text, node.expected, ...(node.steps || []), ...(node.automatedBy || []),
+      node.manual, node.planned].filter(Boolean).join(' ').toLowerCase();
   }
   prepare(tree, 0, '#475569', null);
 
+  const span = (className, text) => {
+    const element = document.createElement('span');
+    if (className) element.className = className;
+    element.textContent = text;
+    return element;
+  };
   for (const node of all) {
     const element = document.createElement('button');
     element.type = 'button';
-    const role = node.depth <= 2 ? 'depth-' + node.depth : node.children.length ? 'area' : 'scenario';
+    const role = node.depth <= 2 ? 'depth-' + node.depth : node.children.length ? 'area' : 'case';
     element.className = 'node ' + role + (node.children.length ? ' branch' : '');
     element.style.setProperty('--color', node.colour);
-    const label = document.createElement('span');
-    label.textContent = node.text;
-    element.append(label);
-    if (node.expected) {
-      const expected = document.createElement('span');
-      expected.className = 'expected';
-      expected.textContent = node.expected;
-      element.append(expected);
+    if (node.id) element.append(span('id', node.id));
+    element.append(span('', node.text));
+    const status = statusOf(node);
+    if (status) {
+      const count = status === 'automated' ? ' ' + (node.testCount || node.automatedBy.length) : '';
+      element.append(span('tag ' + status, MARKS[status] + count));
+      element.title = [
+        'Steps: ' + node.steps.map((step, index) => index + 1 + '. ' + step).join('  '),
+        status === 'automated' ? 'Automated by:\\n' + node.automatedBy.join('\\n')
+          : status === 'manual' ? 'Manual: ' + node.manual : 'To automate: ' + node.planned,
+      ].join('\\n\\n');
     }
+    if (node.expected) element.append(span('expected', node.expected));
     if (node.children.length) {
       element.dataset.count = node.leaves;
-      element.title = node.leaves + (node.leaves === 1 ? ' scenario' : ' scenarios');
+      element.title = node.leaves + (node.leaves === 1 ? ' case' : ' cases');
       element.addEventListener('click', () => toggle(node));
     } else {
       element.tabIndex = -1;
@@ -430,7 +822,7 @@ export function toHtml(tree) {
     const query = search.value.trim().toLowerCase();
     let count = 0;
     for (const node of all) {
-      node.match = query !== '' && (node.text + ' ' + (node.expected || '')).toLowerCase().includes(query);
+      node.match = query !== '' && node.haystack.includes(query);
       if (node.match) {
         count++;
         for (let parent = node.parent; parent; parent = parent.parent) parent.open = true;
@@ -451,9 +843,32 @@ export function toHtml(tree) {
 `;
 }
 
-const tree = parseOutline(readFileSync(SOURCE, 'utf8'));
-writeFileSync(output('html'), toHtml(tree));
-writeFileSync(output('mm'), toMindMap(tree));
-console.log(
-  `Test map: ${tree.children.length} groups, written to docs/test-map.html and docs/test-map.mm`,
-);
+/** Generates the files when run, not when imported (e.g. to test the checks). */
+function main() {
+  const tests = inventory();
+  if (process.argv.includes('--tests')) {
+    for (const [path, file] of tests) {
+      console.log(path);
+      for (const test of file.tests)
+        console.log(`  ${[...test.describes, test.title].join(' › ')}  [${test.tags.join(', ')}]`);
+    }
+    return;
+  }
+  const tree = parseOutline(read('docs/test-map.md'));
+  const problems = check(tree, tests);
+  if (problems.length > 0) {
+    console.error(`The test map has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
+    process.exit(1);
+  }
+  write('docs/test-map.html', toHtml(tree));
+  write('docs/test-map.mm', toMindMap(tree));
+  write('docs/test-cases.md', toCasesMarkdown(tree, tests));
+  write('docs/test-cases.csv', toCasesCsv(tree));
+  write('docs/test-cases.json', toCasesJson(tree));
+  const cases = casesOf(tree);
+  console.log(
+    `Test map: ${cases.length} cases; each of the ${[...tests.values()].reduce((sum, file) => sum + file.tests.length, 0)} automated tests tagged with its case; written to docs/test-map.{html,mm} and docs/test-cases.{md,csv,json}`,
+  );
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

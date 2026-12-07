@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CliError, EXIT } from './io.js';
 
-describe('CliError', () => {
+describe('CliError', { tags: ['U-CLI-01'] }, () => {
   it('is named, and a failure unless told otherwise', () => {
     expect(new CliError('No such memory.')).toMatchObject({
       name: 'CliError',

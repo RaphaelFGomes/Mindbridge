@@ -4,7 +4,7 @@ import { resolveCredentials } from './credentials';
 const COOKIE_KEY = `mb_${'c'.repeat(43)}`;
 const ENV_KEY = `mb_${'e'.repeat(43)}`;
 
-describe('resolveCredentials', () => {
+describe('resolveCredentials', { tags: ['U-WEB-05'] }, () => {
   it('prefers an explicit sign-in over the configured key', () => {
     expect(resolveCredentials(COOKIE_KEY, ENV_KEY)).toEqual({ key: COOKIE_KEY, source: 'cookie' });
   });

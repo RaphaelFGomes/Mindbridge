@@ -134,9 +134,9 @@ tests/evals/              AI evals (promptfoo), outside the pnpm workspace: own 
   assertions.mjs          checks on the recorded MCP tool calls (unit tested: assertions.test.mjs)
   seed.mjs / prompt.mjs   seeded memories (refuses a non-empty API) / system prompt with the server's instructions
 docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks, Auth0 setup, settings
-docs/test-map.md          every test layer and its scenarios: the outline; `pnpm docs:test-map` writes
-                          test-map.html (interactive, no library) and test-map.mm (Freeplane); CI checks both
-scripts/test-map.mjs      that generator; keep the outline current when a layer or scenario changes
+docs/test-map.md          the test cases (ID, steps ▸, expected ✓, ⚙ CI job or config, ✋ manual, 🔧 to automate),
+                          by layer; `pnpm docs:test-map` writes test-cases.md, .csv and .json, test-map.html and .mm
+scripts/test-map.mjs      that generator: it reads every test (TypeScript parser), with the case IDs it carries
 ```
 
 | Command                                                                                             | What it does                                                                                                                                                                                                                                                                 |
@@ -423,6 +423,17 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   first failed case: evals with a small model catch regressions rather than
   demand 100%. Raise the floor as the score improves; never lower it to make
   a run pass. Locally it would need a throwaway database and Ollama: prefer CI.
+- **Test case IDs in the tests:** every automated test carries the ID of its
+  case in docs/test-map.md, on the test or its describe: Vitest
+  `{ tags: ['U-MCP-08'] }`, Playwright `{ tag: '@BB-07' }`, node:test (the
+  evals' checks) `{ tags: [...] }` (ignored by node, read by the generator).
+  A new test needs one: the generator fails on a test without an ID or with an
+  unknown one, and so does Vitest, whose configs declare every ID as a tag
+  from docs/test-cases.json (found by looking up from the config: Stryker runs
+  a copy of the package deeper down, where a fixed relative path breaks). Run
+  one case: `vitest run --tags-filter U-MCP-08`, `playwright test --grep @BB-07`.
+  In the outline, "⚙" links only CI jobs and configs; linking a test file is an
+  error (its tag says it).
 - **Coverage:** the gate is `coverage.thresholds` in `apps/api/vitest.config.ts`
   (unit + integration combined). Codecov is reporting only: uploaded via OIDC
   (no token secret), `comment: false`, informational statuses. Raise the
@@ -719,6 +730,14 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   blocks hand-written entity escaping (`replaceAll('<', '&lt;')`): the
   generator builds no markup from text (the viewer uses `textContent`) and
   writes the `.mm` with allowlist numeric references.
+- 2026-12-07: the test case suite, from the same outline: 144 cases (132
+  automated, 9 manual: real assistants, a screen reader, triage, baseline
+  approval, the 2FA release approval; 3 to automate: Firefox and WebKit,
+  reflow at 320 px, the MCP index under load). All 485 automated tests are
+  linked to a case. Then the link both ways: the 485 tests carry their case's
+  ID as tags (codemod from the suite's links, 238 calls in 55 files), Vitest
+  declares the IDs (`--tags-filter` runs one case), the outline keeps "⚙" for
+  CI jobs and configs only.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

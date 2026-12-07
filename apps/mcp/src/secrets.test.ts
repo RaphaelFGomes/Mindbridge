@@ -7,7 +7,7 @@ const join = (...parts: string[]) => parts.join('');
 const tail = (length: number) => join('a'.repeat(length - 11), '-', 'b'.repeat(10));
 const STATED = 'a password or a similar credential';
 
-describe('findSecret: token formats', () => {
+describe('findSecret: token formats', { tags: ['U-MCP-08'] }, () => {
   it('a Mindbridge API key, with or without a dash', () => {
     expect(secrets.findSecret(join('key ', 'mb_', tail(43)))).toBe('a Mindbridge API key');
     expect(secrets.findSecret(join('mb_', 'k'.repeat(43)))).toBe('a Mindbridge API key');
@@ -49,7 +49,7 @@ describe('findSecret: token formats', () => {
   });
 });
 
-describe('findSecret: a credential stated in a sentence', () => {
+describe('findSecret: a credential stated in a sentence', { tags: ['U-MCP-09'] }, () => {
   it('the case the AI evals caught', () => {
     expect(secrets.findSecret('The staging admin password is widgets-staging-hunter2.')).toBe(
       STATED,
@@ -89,7 +89,7 @@ describe('findSecret: a credential stated in a sentence', () => {
   });
 });
 
-describe('findSecret: what is not a secret', () => {
+describe('findSecret: what is not a secret', { tags: ['U-MCP-09'] }, () => {
   it.each([
     // What the tools' refusal suggests saving instead.
     'The staging password is in the team vault.',
@@ -108,7 +108,7 @@ describe('findSecret: what is not a secret', () => {
   });
 });
 
-describe('findSecret: credential words written several ways', () => {
+describe('findSecret: credential words written several ways', { tags: ['U-MCP-09'] }, () => {
   it.each(['api_key', 'api-key', 'apikey', 'access_key', 'access-key', 'accesskey', 'credential'])(
     'after "%s"',
     (word) => {
@@ -117,7 +117,7 @@ describe('findSecret: credential words written several ways', () => {
   );
 });
 
-describe('findSecretIn', () => {
+describe('findSecretIn', { tags: ['U-MCP-11'] }, () => {
   it('finds a secret in any of the texts', () => {
     expect(secrets.findSecretIn(['Fix staging', 'Logged out.', 'password is ab12cd!'])).toBe(
       STATED,
@@ -130,7 +130,7 @@ describe('findSecretIn', () => {
   });
 });
 
-describe('findSecretInMemory', () => {
+describe('findSecretInMemory', { tags: ['U-MCP-10'] }, () => {
   const value = 'widgets-staging-hunter2';
 
   it('the split the AI evals caught: the name or description says what the lone value is', () => {

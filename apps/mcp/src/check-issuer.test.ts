@@ -24,7 +24,7 @@ const serving = (metadata: object) => (url: string | URL) =>
 
 const check = async (metadata: object) => checkIssuer(ISSUER, serving(metadata));
 
-describe('checkIssuer', () => {
+describe('checkIssuer', { tags: ['U-MCP-19'] }, () => {
   it('passes an authorization server with everything a remote client needs', async () => {
     expect(await check(complete)).toEqual([
       { requirement: 'Metadata', ok: true, detail: `${METADATA_URL}, for this issuer` },
@@ -109,7 +109,7 @@ describe('checkIssuer', () => {
   });
 });
 
-describe('formatChecks', () => {
+describe('formatChecks', { tags: ['U-MCP-19'] }, () => {
   it('prints one line per requirement', () => {
     expect(
       formatChecks([

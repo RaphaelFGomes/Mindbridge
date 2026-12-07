@@ -32,7 +32,7 @@ function fakeFetch(...responses: (Response | Error)[]) {
 const client = (fake: ReturnType<typeof fakeFetch>) =>
   createApiClient({ baseUrl: 'http://api.test', apiKey: KEY, fetch: fake.fetch });
 
-describe('createApiClient', () => {
+describe('createApiClient', { tags: ['U-PKG-01'] }, () => {
   it('sends the API key as a bearer token and asks for JSON', async () => {
     const fake = fakeFetch(json(200, memory('a')));
     await client(fake).get('a');
@@ -91,7 +91,7 @@ describe('createApiClient', () => {
   });
 });
 
-describe('errors', () => {
+describe('errors', { tags: ['U-PKG-02'] }, () => {
   const failing = async (response: Response | Error) => {
     try {
       await client(fakeFetch(response)).get('a');

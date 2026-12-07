@@ -3,7 +3,7 @@ import { ConfigError, loadConfig } from './config.js';
 
 const KEY = `mb_${'a'.repeat(43)}`;
 
-describe('loadConfig', () => {
+describe('loadConfig', { tags: ['U-PKG-03'] }, () => {
   it('defaults the API URL to the local API', () => {
     expect(loadConfig({ MINDBRIDGE_API_KEY: KEY })).toEqual({
       MINDBRIDGE_API_URL: 'http://127.0.0.1:4000',

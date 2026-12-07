@@ -12,7 +12,7 @@ function collectCspViolations(page: Page): string[] {
   return violations;
 }
 
-test.describe('Security headers', () => {
+test.describe('Security headers', { tag: '@E2E-13' }, () => {
   test('every page runs under a nonce-based CSP without violations', async ({ page, seed }) => {
     const violations = collectCspViolations(page);
     const memory = await seed.memory();

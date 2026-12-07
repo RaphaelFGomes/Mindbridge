@@ -286,10 +286,26 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                 | ✅     |
 | AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
-Every layer and the scenarios it covers, as a mind map: open
-[docs/test-map.html](docs/test-map.html) in a browser (interactive, offline), or
-[docs/test-map.mm](docs/test-map.mm) in Freeplane or FreeMind. Both are generated
-from the outline in [docs/test-map.md](docs/test-map.md) by `pnpm docs:test-map`.
+The test cases: 144, each with its steps, its expected result and the
+automated tests or CI job that run it (132), or why it is manual (9) or how it
+will be automated (3). Read them as tables in
+[docs/test-cases.md](docs/test-cases.md), import
+[docs/test-cases.csv](docs/test-cases.csv) into a test management tool, or browse
+them as a mind map: [docs/test-map.html](docs/test-map.html) in a browser
+(interactive, offline) or [docs/test-map.mm](docs/test-map.mm) in Freeplane. All
+are generated from one outline, [docs/test-map.md](docs/test-map.md), by
+`pnpm docs:test-map`.
+
+The link runs both ways: every automated test carries its case's ID, as a
+Vitest or Playwright tag. So one case's tests run on their own:
+
+```bash
+pnpm --filter @mindbridge/mcp exec vitest run --tags-filter U-MCP-08
+pnpm --filter @mindbridge/api-tests exec playwright test --grep @BB-07
+```
+
+Vitest refuses an ID that is not a case, and the generator fails when a test
+carries no ID.
 
 ```bash
 pnpm test               # unit

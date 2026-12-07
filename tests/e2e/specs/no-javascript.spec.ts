@@ -5,7 +5,7 @@ import { expect, memoryIdFrom, test } from '../fixtures.js';
 /** The README promises forms work without JavaScript: this project runs with it disabled. */
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 
-test.describe('Without JavaScript', () => {
+test.describe('Without JavaScript', { tag: '@E2E-12' }, () => {
   test('creates a memory', async ({ page, project, seed }) => {
     const name = `no-js-${randomUUID()}`;
     await page.goto(`/memories/new?project=${encodeURIComponent(project)}`);

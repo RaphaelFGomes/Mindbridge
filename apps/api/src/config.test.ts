@@ -3,7 +3,7 @@ import { ConfigError, loadConfig } from './config.js';
 
 const DATABASE_URL = 'postgres://user:pass@localhost:5432/db';
 
-describe('loadConfig', () => {
+describe('loadConfig', { tags: ['U-API-09'] }, () => {
   it('applies defaults when only DATABASE_URL is set', () => {
     expect(loadConfig({ DATABASE_URL })).toEqual({
       NODE_ENV: 'development',

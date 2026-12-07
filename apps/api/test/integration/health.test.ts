@@ -3,7 +3,7 @@ import { buildApp } from '../../src/app.js';
 import { createDatabase } from '../../src/db/client.js';
 import { createTestContext, type TestContext } from './helpers.js';
 
-describe('GET /health', () => {
+describe('GET /health', { tags: ['INT-08'] }, () => {
   let ctx: TestContext;
 
   beforeAll(async () => {

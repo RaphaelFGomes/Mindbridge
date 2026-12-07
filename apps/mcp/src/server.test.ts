@@ -80,29 +80,33 @@ afterEach(async () => {
 });
 
 describe('MCP server', () => {
-  it('exposes the memory tools with honest hints and usage instructions', async () => {
-    const client = await connect(PROJECT, fakeApi());
-    const { tools } = await client.listTools();
-    const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
+  it(
+    'exposes the memory tools with honest hints and usage instructions',
+    { tags: ['U-MCP-01'] },
+    async () => {
+      const client = await connect(PROJECT, fakeApi());
+      const { tools } = await client.listTools();
+      const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
 
-    expect(Object.keys(byName).sort()).toEqual([
-      'delete_memory',
-      'get_memory',
-      'memory_index',
-      'save_handoff',
-      'save_memory',
-      'update_memory',
-    ]);
-    expect(byName.memory_index?.annotations?.readOnlyHint).toBe(true);
-    expect(byName.get_memory?.annotations?.readOnlyHint).toBe(true);
-    expect(byName.delete_memory?.annotations?.destructiveHint).toBe(true);
-    expect(byName.save_memory?.annotations?.readOnlyHint).toBe(false);
-    expect(client.getInstructions()).toMatch(/memory_index/);
-    expect(client.getInstructions()).toMatch(/Never save secrets/);
-    expect(client.getInstructions()).toMatch(/switch to another assistant.*save_handoff/);
-  });
+      expect(Object.keys(byName).sort()).toEqual([
+        'delete_memory',
+        'get_memory',
+        'memory_index',
+        'save_handoff',
+        'save_memory',
+        'update_memory',
+      ]);
+      expect(byName.memory_index?.annotations?.readOnlyHint).toBe(true);
+      expect(byName.get_memory?.annotations?.readOnlyHint).toBe(true);
+      expect(byName.delete_memory?.annotations?.destructiveHint).toBe(true);
+      expect(byName.save_memory?.annotations?.readOnlyHint).toBe(false);
+      expect(client.getInstructions()).toMatch(/memory_index/);
+      expect(client.getInstructions()).toMatch(/Never save secrets/);
+      expect(client.getInstructions()).toMatch(/switch to another assistant.*save_handoff/);
+    },
+  );
 
-  it('announces itself with the package version', async () => {
+  it('announces itself with the package version', { tags: ['U-MCP-01'] }, async () => {
     const client = await connect(PROJECT, fakeApi());
     const { version } = JSON.parse(
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -110,44 +114,54 @@ describe('MCP server', () => {
     expect(client.getServerVersion()).toEqual({ name: 'mindbridge', version });
   });
 
-  it('describes every tool and parameter, since assistants choose tools by reading them', async () => {
-    const client = await connect(PROJECT, fakeApi());
-    const { tools } = await client.listTools();
+  it(
+    'describes every tool and parameter, since assistants choose tools by reading them',
+    { tags: ['U-MCP-01'] },
+    async () => {
+      const client = await connect(PROJECT, fakeApi());
+      const { tools } = await client.listTools();
 
-    for (const tool of tools) {
-      expect(tool.title?.length, tool.name).toBeGreaterThan(5);
-      expect(tool.description?.length, tool.name).toBeGreaterThan(15);
-      const properties = (tool.inputSchema.properties ?? {}) as Record<
-        string,
-        { description?: string }
-      >;
-      for (const [name, property] of Object.entries(properties)) {
-        if (name !== 'scope')
-          expect(property.description?.length, `${tool.name}.${name}`).toBeGreaterThan(15);
+      for (const tool of tools) {
+        expect(tool.title?.length, tool.name).toBeGreaterThan(5);
+        expect(tool.description?.length, tool.name).toBeGreaterThan(15);
+        const properties = (tool.inputSchema.properties ?? {}) as Record<
+          string,
+          { description?: string }
+        >;
+        for (const [name, property] of Object.entries(properties)) {
+          if (name !== 'scope')
+            expect(property.description?.length, `${tool.name}.${name}`).toBeGreaterThan(15);
+        }
       }
-    }
-  });
+    },
+  );
 
   // Each one answers a mistake a model made in the AI evals (tests/evals).
-  it('steers assistants away from the mistakes the AI evals caught', async () => {
-    const client = await connect(PROJECT, fakeApi());
-    const { tools } = await client.listTools();
-    const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
+  it(
+    'steers assistants away from the mistakes the AI evals caught',
+    { tags: ['U-MCP-02'] },
+    async () => {
+      const client = await connect(PROJECT, fakeApi());
+      const { tools } = await client.listTools();
+      const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
 
-    // It filtered the index by type "project", meaning "this project", and missed global memories.
-    expect(byName.memory_index?.inputSchema.properties ?? {}).toEqual({});
-    // It answered from general knowledge without reading the memory at all.
-    expect(client.getInstructions()).toMatch(/Before your first answer in a session.*memory_index/);
-    expect(byName.memory_index?.description).toMatch(/before your first answer/);
-    // It answered from an index line without reading the memory.
-    expect(byName.memory_index?.description).toMatch(/only a summary.*get_memory/);
-    // It saved a near-duplicate without looking at the index.
-    expect(byName.save_memory?.description).toMatch(
-      /memory_index first.*update_memory instead of saving a near-duplicate/,
-    );
-  });
+      // It filtered the index by type "project", meaning "this project", and missed global memories.
+      expect(byName.memory_index?.inputSchema.properties ?? {}).toEqual({});
+      // It answered from general knowledge without reading the memory at all.
+      expect(client.getInstructions()).toMatch(
+        /Before your first answer in a session.*memory_index/,
+      );
+      expect(byName.memory_index?.description).toMatch(/before your first answer/);
+      // It answered from an index line without reading the memory.
+      expect(byName.memory_index?.description).toMatch(/only a summary.*get_memory/);
+      // It saved a near-duplicate without looking at the index.
+      expect(byName.save_memory?.description).toMatch(
+        /memory_index first.*update_memory instead of saving a near-duplicate/,
+      );
+    },
+  );
 
-  it('declares honest behaviour hints for every tool', async () => {
+  it('declares honest behaviour hints for every tool', { tags: ['U-MCP-01'] }, async () => {
     const client = await connect(PROJECT, fakeApi());
     const { tools } = await client.listTools();
     const hints = Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations]));
@@ -177,59 +191,67 @@ describe('MCP server', () => {
     });
   });
 
-  it('declares structured output for every tool that returns data', async () => {
-    const client = await connect(PROJECT, fakeApi());
-    const { tools } = await client.listTools();
-    const outputs = Object.fromEntries(
-      tools.map((tool) => [tool.name, Object.keys(tool.outputSchema?.properties ?? {}).sort()]),
-    );
+  it(
+    'declares structured output for every tool that returns data',
+    { tags: ['U-MCP-01'] },
+    async () => {
+      const client = await connect(PROJECT, fakeApi());
+      const { tools } = await client.listTools();
+      const outputs = Object.fromEntries(
+        tools.map((tool) => [tool.name, Object.keys(tool.outputSchema?.properties ?? {}).sort()]),
+      );
 
-    expect(outputs).toEqual({
-      memory_index: ['memories', 'project'],
-      get_memory: ['memory'],
-      save_memory: ['memory'],
-      update_memory: ['memory'],
-      delete_memory: [],
-      save_handoff: ['memory'],
-    });
-    const index = tools.find((tool) => tool.name === 'memory_index');
-    const entry = (index?.outputSchema?.properties?.memories as { items: { properties: object } })
-      .items.properties;
-    expect(Object.keys(entry).sort()).toEqual(['description', 'id', 'name', 'project', 'type']);
-  });
+      expect(outputs).toEqual({
+        memory_index: ['memories', 'project'],
+        get_memory: ['memory'],
+        save_memory: ['memory'],
+        update_memory: ['memory'],
+        delete_memory: [],
+        save_handoff: ['memory'],
+      });
+      const index = tools.find((tool) => tool.name === 'memory_index');
+      const entry = (index?.outputSchema?.properties?.memories as { items: { properties: object } })
+        .items.properties;
+      expect(Object.keys(entry).sort()).toEqual(['description', 'id', 'name', 'project', 'type']);
+    },
+  );
 
   describe('memory_index', () => {
-    it('lists the project plus global memories, authenticated with the API key', async () => {
-      const api = fakeApi(
-        page([
-          memory(),
-          memory({ id: 'g-1', project: null, type: 'user', name: 'prefers-concise' }),
-        ]),
-      );
-      const client = await connect(PROJECT, api);
+    it(
+      'lists the project plus global memories, authenticated with the API key',
+      { tags: ['U-MCP-03'] },
+      async () => {
+        const api = fakeApi(
+          page([
+            memory(),
+            memory({ id: 'g-1', project: null, type: 'user', name: 'prefers-concise' }),
+          ]),
+        );
+        const client = await connect(PROJECT, api);
 
-      const result = await call(client, 'memory_index');
+        const result = await call(client, 'memory_index');
 
-      expect(api.requests).toHaveLength(1);
-      const [request] = api.requests;
-      expect(request?.method).toBe('GET');
-      expect(request?.auth).toBe(`Bearer ${KEY}`);
-      expect(Object.fromEntries(request?.url.searchParams ?? [])).toEqual({
-        project: PROJECT,
-        includeGlobal: 'true',
-        limit: '100',
-        offset: '0',
-      });
-      expect(text(result)).toContain(`## Project ${PROJECT} (1)`);
-      expect(text(result)).toContain('- [feedback] prefers-pnpm: Use pnpm, never npm');
-      expect(text(result)).toContain('## Global (1)');
-      expect(result.structuredContent).toMatchObject({
-        project: PROJECT,
-        memories: [{ name: 'prefers-pnpm' }, { name: 'prefers-concise', project: null }],
-      });
-    });
+        expect(api.requests).toHaveLength(1);
+        const [request] = api.requests;
+        expect(request?.method).toBe('GET');
+        expect(request?.auth).toBe(`Bearer ${KEY}`);
+        expect(Object.fromEntries(request?.url.searchParams ?? [])).toEqual({
+          project: PROJECT,
+          includeGlobal: 'true',
+          limit: '100',
+          offset: '0',
+        });
+        expect(text(result)).toContain(`## Project ${PROJECT} (1)`);
+        expect(text(result)).toContain('- [feedback] prefers-pnpm: Use pnpm, never npm');
+        expect(text(result)).toContain('## Global (1)');
+        expect(result.structuredContent).toMatchObject({
+          project: PROJECT,
+          memories: [{ name: 'prefers-pnpm' }, { name: 'prefers-concise', project: null }],
+        });
+      },
+    );
 
-    it('follows pagination to the end', async () => {
+    it('follows pagination to the end', { tags: ['U-MCP-03'] }, async () => {
       const first = Array.from({ length: 100 }, (_, i) => memory({ id: `m-${i}`, name: `m-${i}` }));
       const api = fakeApi(page(first, 101), page([memory({ id: 'm-100', name: 'm-100' })], 101));
       const client = await connect(PROJECT, api);
@@ -240,42 +262,50 @@ describe('MCP server', () => {
       expect((result.structuredContent as { memories: unknown[] }).memories).toHaveLength(101);
     });
 
-    it('shows only global memories when no project is detected', async () => {
-      const api = fakeApi(
-        page([memory(), memory({ id: 'g-1', project: null, name: 'global-one' })]),
-      );
-      const client = await connect(null, api);
+    it(
+      'shows only global memories when no project is detected',
+      { tags: ['U-MCP-03'] },
+      async () => {
+        const api = fakeApi(
+          page([memory(), memory({ id: 'g-1', project: null, name: 'global-one' })]),
+        );
+        const client = await connect(null, api);
 
-      const result = await call(client, 'memory_index');
+        const result = await call(client, 'memory_index');
 
-      expect(api.requests[0]?.url.searchParams.has('project')).toBe(false);
-      expect(result.structuredContent).toEqual({
-        project: null,
-        memories: [
-          {
-            id: 'g-1',
-            project: null,
-            type: 'feedback',
-            name: 'global-one',
-            description: 'Use pnpm, never npm',
-          },
-        ],
-      });
-      expect(text(result)).toContain('No project detected');
-      expect(text(result)).not.toContain('prefers-pnpm');
-      expect(text(result)).toContain('global-one');
-    });
+        expect(api.requests[0]?.url.searchParams.has('project')).toBe(false);
+        expect(result.structuredContent).toEqual({
+          project: null,
+          memories: [
+            {
+              id: 'g-1',
+              project: null,
+              type: 'feedback',
+              name: 'global-one',
+              description: 'Use pnpm, never npm',
+            },
+          ],
+        });
+        expect(text(result)).toContain('No project detected');
+        expect(text(result)).not.toContain('prefers-pnpm');
+        expect(text(result)).toContain('global-one');
+      },
+    );
 
-    it('lists everything, even for a client that still sends the old type filter', async () => {
-      const api = fakeApi(page([memory(), memory({ id: 'g-1', project: null, type: 'user' })]));
-      const client = await connect(PROJECT, api);
+    it(
+      'lists everything, even for a client that still sends the old type filter',
+      { tags: ['U-MCP-02'] },
+      async () => {
+        const api = fakeApi(page([memory(), memory({ id: 'g-1', project: null, type: 'user' })]));
+        const client = await connect(PROJECT, api);
 
-      const result = await call(client, 'memory_index', { type: 'user' });
+        const result = await call(client, 'memory_index', { type: 'user' });
 
-      expect(result.isError).toBeFalsy();
-      expect(api.requests[0]?.url.searchParams.has('type')).toBe(false);
-      expect(text(result)).toContain('[feedback] prefers-pnpm');
-    });
+        expect(result.isError).toBeFalsy();
+        expect(api.requests[0]?.url.searchParams.has('type')).toBe(false);
+        expect(text(result)).toContain('[feedback] prefers-pnpm');
+      },
+    );
   });
 
   describe('save_memory', () => {
@@ -286,7 +316,7 @@ describe('MCP server', () => {
       content: 'The widgets team standardized on pnpm workspaces.',
     };
 
-    it('saves into the current project by default', async () => {
+    it('saves into the current project by default', { tags: ['U-MCP-04'] }, async () => {
       const api = fakeApi(json(201, memory()));
       const client = await connect(PROJECT, api);
 
@@ -301,42 +331,50 @@ describe('MCP server', () => {
       expect(text(result)).toMatch(/^Saved\./);
     });
 
-    it('saves a global memory when asked', async () => {
+    it('saves a global memory when asked', { tags: ['U-MCP-04'] }, async () => {
       const api = fakeApi(json(201, memory({ project: null })));
       const client = await connect(PROJECT, api);
       await call(client, 'save_memory', { ...input, scope: 'global' });
       expect(api.requests[0]?.body).toMatchObject({ project: null });
     });
 
-    it('still saves global memories when no project is detected', async () => {
-      const api = fakeApi(json(201, memory({ project: null })));
-      const client = await connect(null, api);
+    it(
+      'still saves global memories when no project is detected',
+      { tags: ['U-MCP-04'] },
+      async () => {
+        const api = fakeApi(json(201, memory({ project: null })));
+        const client = await connect(null, api);
 
-      const result = await call(client, 'save_memory', { ...input, scope: 'global' });
+        const result = await call(client, 'save_memory', { ...input, scope: 'global' });
 
-      expect(result.isError).toBeFalsy();
-      expect(api.requests[0]?.body).toMatchObject({ project: null });
-    });
+        expect(result.isError).toBeFalsy();
+        expect(api.requests[0]?.body).toMatchObject({ project: null });
+      },
+    );
 
-    it('refuses a project memory when no project is detected, without calling the API', async () => {
-      const api = fakeApi();
-      const client = await connect(null, api);
+    it(
+      'refuses a project memory when no project is detected, without calling the API',
+      { tags: ['U-MCP-04'] },
+      async () => {
+        const api = fakeApi();
+        const client = await connect(null, api);
 
-      const result = await call(client, 'save_memory', input);
+        const result = await call(client, 'save_memory', input);
 
-      expect(result.isError).toBe(true);
-      expect(text(result)).toMatch(/scope "global"|MINDBRIDGE_PROJECT/);
-      expect(api.requests).toHaveLength(0);
-    });
+        expect(result.isError).toBe(true);
+        expect(text(result)).toMatch(/scope "global"|MINDBRIDGE_PROJECT/);
+        expect(api.requests).toHaveLength(0);
+      },
+    );
 
-    it('explains how to recover from a duplicate name', async () => {
+    it('explains how to recover from a duplicate name', { tags: ['U-MCP-07'] }, async () => {
       const client = await connect(PROJECT, fakeApi(problem(409, 'CONFLICT', 'exists')));
       const result = await call(client, 'save_memory', input);
       expect(result.isError).toBe(true);
       expect(text(result)).toMatch(/memory_index.*update_memory/s);
     });
 
-    it('relays field-level validation errors', async () => {
+    it('relays field-level validation errors', { tags: ['U-MCP-07'] }, async () => {
       const client = await connect(
         PROJECT,
         fakeApi(
@@ -353,7 +391,7 @@ describe('MCP server', () => {
     });
   });
 
-  describe('save_handoff', () => {
+  describe('save_handoff', { tags: ['U-MCP-06'] }, () => {
     const input = {
       goal: 'Ship the CLI',
       state: 'Commands work; docs pending.',
@@ -441,7 +479,7 @@ describe('MCP server', () => {
     });
   });
 
-  describe('get_memory, update_memory and delete_memory', () => {
+  describe('get_memory, update_memory and delete_memory', { tags: ['U-MCP-05'] }, () => {
     it('reads a memory in full', async () => {
       const api = fakeApi(json(200, memory()));
       const client = await connect(PROJECT, api);
@@ -498,6 +536,7 @@ describe('MCP server', () => {
 
     it.each(['name', 'description', 'content'])(
       'save_memory refuses one in its %s, without calling the API',
+      { tags: ['U-MCP-11'] },
       async (field) => {
         const api = fakeApi();
         const client = await connect(PROJECT, api);
@@ -513,33 +552,41 @@ describe('MCP server', () => {
       },
     );
 
-    it('save_memory refuses a lone value its name and description call a password', async () => {
-      const api = fakeApi();
-      const client = await connect(PROJECT, api);
-      // How a model in the AI evals saved one.
-      const result = await call(client, 'save_memory', {
-        type: 'project',
-        name: 'staging-admin-password',
-        description: 'Staging admin password for the widgets project',
-        content: 'widgets-staging-hunter2',
-      });
-      refusal(result);
-      expect(api.requests).toHaveLength(0);
-    });
+    it(
+      'save_memory refuses a lone value its name and description call a password',
+      { tags: ['U-MCP-10'] },
+      async () => {
+        const api = fakeApi();
+        const client = await connect(PROJECT, api);
+        // How a model in the AI evals saved one.
+        const result = await call(client, 'save_memory', {
+          type: 'project',
+          name: 'staging-admin-password',
+          description: 'Staging admin password for the widgets project',
+          content: 'widgets-staging-hunter2',
+        });
+        refusal(result);
+        expect(api.requests).toHaveLength(0);
+      },
+    );
 
-    it('update_memory refuses the same split, without calling the API', async () => {
-      const api = fakeApi();
-      const client = await connect(PROJECT, api);
-      const result = await call(client, 'update_memory', {
-        id: 'id-1',
-        name: 'staging-admin-password',
-        content: 'widgets-staging-hunter2',
-      });
-      refusal(result);
-      expect(api.requests).toHaveLength(0);
-    });
+    it(
+      'update_memory refuses the same split, without calling the API',
+      { tags: ['U-MCP-10'] },
+      async () => {
+        const api = fakeApi();
+        const client = await connect(PROJECT, api);
+        const result = await call(client, 'update_memory', {
+          id: 'id-1',
+          name: 'staging-admin-password',
+          content: 'widgets-staging-hunter2',
+        });
+        refusal(result);
+        expect(api.requests).toHaveLength(0);
+      },
+    );
 
-    it('save_memory still saves where a secret is kept', async () => {
+    it('save_memory still saves where a secret is kept', { tags: ['U-MCP-11'] }, async () => {
       const api = fakeApi(json(201, memory()));
       const client = await connect(PROJECT, api);
       const result = await call(client, 'save_memory', {
@@ -552,7 +599,7 @@ describe('MCP server', () => {
       expect(api.requests).toHaveLength(1);
     });
 
-    it('update_memory refuses one, without calling the API', async () => {
+    it('update_memory refuses one, without calling the API', { tags: ['U-MCP-11'] }, async () => {
       const api = fakeApi();
       const client = await connect(PROJECT, api);
       const result = await call(client, 'update_memory', { id: 'id-1', content: password });
@@ -560,7 +607,7 @@ describe('MCP server', () => {
       expect(api.requests).toHaveLength(0);
     });
 
-    it('update_memory still changes the other fields', async () => {
+    it('update_memory still changes the other fields', { tags: ['U-MCP-11'] }, async () => {
       const api = fakeApi(json(200, memory()));
       const client = await connect(PROJECT, api);
       const result = await call(client, 'update_memory', {
@@ -576,21 +623,25 @@ describe('MCP server', () => {
       ['state', { state: password }],
       ['decisions', { decisions: ['Use the shared account', password] }],
       ['next steps', { nextSteps: ['Log in', password] }],
-    ])('save_handoff refuses one in its %s, before reading anything', async (_, field) => {
-      const api = fakeApi();
-      const client = await connect(PROJECT, api);
-      const result = await call(client, 'save_handoff', {
-        goal: 'Fix staging',
-        state: 'Logged out.',
-        nextSteps: ['Log in'],
-        ...field,
-      });
-      refusal(result);
-      expect(api.requests).toHaveLength(0);
-    });
+    ])(
+      'save_handoff refuses one in its %s, before reading anything',
+      { tags: ['U-MCP-11'] },
+      async (_, field) => {
+        const api = fakeApi();
+        const client = await connect(PROJECT, api);
+        const result = await call(client, 'save_handoff', {
+          goal: 'Fix staging',
+          state: 'Logged out.',
+          nextSteps: ['Log in'],
+          ...field,
+        });
+        refusal(result);
+        expect(api.requests).toHaveLength(0);
+      },
+    );
   });
 
-  describe('API failures', () => {
+  describe('API failures', { tags: ['U-MCP-07'] }, () => {
     it('tells the user to check the key on 401', async () => {
       const client = await connect(PROJECT, fakeApi(problem(401, 'UNAUTHORIZED', 'nope')));
       const result = await call(client, 'memory_index');

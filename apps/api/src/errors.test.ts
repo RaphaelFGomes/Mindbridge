@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { conflict, HttpProblem, notFound, problem, toProblem, unauthorized } from './errors.js';
 
-describe('problem', () => {
+describe('problem', { tags: ['U-API-02'] }, () => {
   it('builds an RFC 9457 body with the standard status title', () => {
     expect(problem(404, 'NOT_FOUND', 'Memory x not found.')).toEqual({
       type: 'about:blank',
@@ -23,7 +23,7 @@ describe('problem', () => {
   });
 });
 
-describe('HttpProblem factories', () => {
+describe('HttpProblem factories', { tags: ['U-API-02'] }, () => {
   it.each([
     [notFound, 404, 'NOT_FOUND'],
     [conflict, 409, 'CONFLICT'],
@@ -34,13 +34,13 @@ describe('HttpProblem factories', () => {
   });
 });
 
-describe('problem titles', () => {
+describe('problem titles', { tags: ['U-API-02'] }, () => {
   it('falls back to a generic title for unknown status codes', () => {
     expect(problem(599, 'X').title).toBe('Unknown Error');
   });
 });
 
-describe('toProblem', () => {
+describe('toProblem', { tags: ['U-API-02'] }, () => {
   const fastifyError = (statusCode: number, message: string) =>
     Object.assign(new Error(message), { statusCode, code: `FST_${statusCode}` });
 

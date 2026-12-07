@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MindbridgeApiError } from '@mindbridge/api-client';
 import { pageHref, parseFilters, toFilterProblem, toListQuery } from './filters';
 
-describe('parseFilters', () => {
+describe('parseFilters', { tags: ['U-WEB-01'] }, () => {
   it('defaults to every memory, first page', () => {
     expect(parseFilters({})).toEqual({ includeGlobal: true, page: 1 });
   });
@@ -40,7 +40,7 @@ describe('parseFilters', () => {
   });
 });
 
-describe('toListQuery', () => {
+describe('toListQuery', { tags: ['U-WEB-01'] }, () => {
   it('passes the type filter through', () => {
     expect(toListQuery({ type: 'reference', includeGlobal: true, page: 1 })).toEqual({
       type: 'reference',
@@ -62,7 +62,7 @@ describe('toListQuery', () => {
   });
 });
 
-describe('pageHref', () => {
+describe('pageHref', { tags: ['U-WEB-01'] }, () => {
   it('keeps the filters and drops defaults', () => {
     const filters = {
       project: 'github.com/acme/widgets',
@@ -78,7 +78,7 @@ describe('pageHref', () => {
   });
 });
 
-describe('toFilterProblem', () => {
+describe('toFilterProblem', { tags: ['U-WEB-01'] }, () => {
   it('puts a rejected project filter under the project field', () => {
     const error = new MindbridgeApiError(400, 'VALIDATION_ERROR', 'The request is invalid.', [
       { path: 'querystring.project', message: 'must be a normalized git remote' },

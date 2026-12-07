@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { slugSchema } from './slug.js';
 
-describe('slugSchema', () => {
+describe('slugSchema', { tags: ['U-API-08'] }, () => {
   const messages = (value: string) =>
     slugSchema(10)
       .safeParse(value)

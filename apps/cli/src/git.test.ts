@@ -33,7 +33,7 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('gitSnapshot', () => {
+describe('gitSnapshot', { tags: ['U-CLI-08'] }, () => {
   it('returns null outside a repository', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mindbridge-not-git-'));
     dirs.push(dir);
@@ -75,7 +75,7 @@ describe('gitSnapshot', () => {
   });
 });
 
-describe('repositoryRoot', () => {
+describe('repositoryRoot', { tags: ['U-CLI-09'] }, () => {
   it('is the top of the repository, from any folder in it', async () => {
     const { dir } = repo();
     mkdirSync(join(dir, 'deep', 'er'), { recursive: true });
