@@ -489,7 +489,11 @@ describe('MCP server', () => {
       expect(text(result)).toMatch(
         /^This looks like a password or a similar credential\. Mindbridge never stores secrets/,
       );
-      expect(text(result)).toContain('the staging password is in the team vault');
+      expect(text(result)).toContain(
+        'Save where it is kept only if the user says where; never guess.',
+      );
+      // An example location here was copied: a model saved "in the team vault", which nobody had said.
+      expect(text(result)).not.toMatch(/e\.g\./);
     };
 
     it.each(['name', 'description', 'content'])(

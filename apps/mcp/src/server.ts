@@ -6,7 +6,7 @@ import { HANDOFF } from '@mindbridge/context';
 import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
 import * as secrets from './secrets.js';
 
-export const SERVER_VERSION = '0.4.0';
+export const SERVER_VERSION = '0.5.0';
 
 const MEMORY_TYPES = ['user', 'feedback', 'project', 'reference'] as const;
 
@@ -85,7 +85,7 @@ const refuse = (text: string): CallToolResult => ({
 function refuseSecret(secret: string | undefined): CallToolResult | undefined {
   if (secret === undefined) return undefined;
   return refuse(
-    `This looks like ${secret}. Mindbridge never stores secrets: every assistant that reads this memory would see it. Tell the user to keep it in a password manager or a secret store; you may save where it is kept instead (e.g. "the staging password is in the team vault").`,
+    `This looks like ${secret}. Mindbridge never stores secrets: every assistant that reads this memory would see it. Tell the user to keep it in a password manager or a secret store. Save where it is kept only if the user says where; never guess.`,
   );
 }
 
