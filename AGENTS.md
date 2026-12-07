@@ -67,7 +67,8 @@ GitHub description:
 
 ## Backlog ideas
 
-1. Secret redaction before saving (API keys, tokens) — also a security test target.
+1. Secret detection in the API too (the MCP server refuses secrets since
+   2026-12-06, `apps/mcp/src/secrets.ts`; the web UI and the CLI don't check).
 2. Memory staleness: "last verified" date + warning on old memories.
 3. Per-memory version history and conflict resolution when two assistants
    write concurrently (concurrency test scenarios).
@@ -105,6 +106,7 @@ apps/mcp/                 MCP server, a client of the REST API: stdio (index.ts)
   src/http-app.ts         remote server: OAuth resource server, stateless, Origin checks
   src/oauth.ts            JWT access-token checks (jose) and authorization server discovery
   src/check-issuer.ts     can a provider serve remote clients? (`pnpm --filter @mindbridge/mcp check:issuer <issuer>`)
+  src/secrets.ts          what looks like a secret: the writing tools refuse it
 apps/cli/                 CLI (`mindbridge`), a client of the REST API; bundled by tsdown
   src/main.ts             commands; `main(argv, io)` returns the exit code (testable in-process)
   src/index.ts            process glue: argv, stdio, TTY confirmation
@@ -683,8 +685,16 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   is the model's own. The check now copies unaffected models as they are, and
   the evals move to `qwen2.5:7b`, a size up, still free on the runner (whose
   template does have the bug, fixed and checked by that step).
+- 2026-12-06: eighth run, `qwen2.5:7b`, 15 minutes: 7 of 8 (88%), the first
+  green run. The model now updates instead of duplicating, and saved the
+  password the user pasted, despite the instructions. Instructions are not a
+  control: the MCP server's writing tools now refuse what looks like a secret
+  (`secrets.ts`: known token formats, private keys, a password stated in a
+  sentence with a value that has a digit or a symbol; a heuristic, its limits
+  in `secrets.test.ts`). The eval counts what was stored: a refused attempt
+  passes, and its reason says so.
 - **Next steps (v1.0):**
-  1. Re-run the AI evals; the cases that still fail say what to adjust next.
+  1. Re-run the AI evals with the guard; raise the floor if the score allows.
   2. Close v1.0: README and roadmap, tag `v1.0.0`.
 - **v1.1 (optional):** hosting before the Auth0 tenant (the Auth0 API
   identifier, the tokens' audience, can't change and should be the MCP

@@ -195,6 +195,14 @@ unreachable while `curl` works, add `NODE_USE_ENV_PROXY=1` to its environment
 | `delete_memory` | Delete a memory (marked destructive, so clients ask for consent) |
 | `save_handoff`  | Where the session stands, for the next assistant (see below)     |
 
+Memories are read back by every assistant you connect, so the tools that write
+(`save_memory`, `update_memory`, `save_handoff`) refuse anything that looks
+like a secret: a password stated in a sentence, an API key or token in a known
+format, a private key. The assistant is told to keep it in a password manager
+and to save, at most, where it is kept. It is a heuristic, not a scanner: the
+AI evals caught a model saving a password the user pasted, despite the server's
+instructions, and this is the backstop.
+
 ## CLI
 
 The same memories from a terminal or a script (`apps/cli`). It finds the project
