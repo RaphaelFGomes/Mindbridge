@@ -745,12 +745,14 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
 - 2026-12-07: two explainer videos, as code (`docs/videos`): what Mindbridge
   is for, for non-developers (3:33), and every test layer (8:32). No ffmpeg
   on the machine: AVFoundation composes the MP4 (variable frame rate and
-  constant quality: a bit rate is spent per second, even on a still frame, so
-  the file went from 58 MB to 9). The sandbox forbids listening on a port, so
-  the UI screenshots run the web app's production build in-process (Next.js
-  custom server) and answer the browser's requests through light-my-request;
-  `MINDBRIDGE_API_KEY=" "` keeps `apps/web/.env.local` out. The MP4s are not
-  committed (`dist/`); where to publish them is the owner's call.
+  constant quality: a bit rate is spent per second, even on a still frame;
+  58 MB at first) and the narration is 48 kbps mono: both videos fit GitHub's
+  10 MB limit for a video in a README (7.8 and 8.4 MB). The sandbox forbids
+  listening on a port, so the UI screenshots run the web app's production
+  build in-process (Next.js custom server) and answer the browser's requests
+  through light-my-request; `MINDBRIDGE_API_KEY=" "` keeps
+  `apps/web/.env.local` out. The MP4s are not committed (`dist/`): the README
+  plays them from GitHub uploads (user-attachments).
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

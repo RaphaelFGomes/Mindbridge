@@ -12,7 +12,8 @@ export default {
   name: 'test-layers',
   voice: 'Samantha',
   rate: 172,
-  quality: 0.6,
+  // Under GitHub's 10 MB limit for a video in a README, with code still legible.
+  quality: 0.45,
   requires: ['ui/memories.png'],
   requiresHint: 'run pnpm video:ui first (screenshots of the web UI).',
 

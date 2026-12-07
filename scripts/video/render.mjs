@@ -260,8 +260,9 @@ async function render(modulePath, { framesOnly, scriptOnly }) {
     start += clip.duration;
   }
   writeFileSync(join(work, 'narration.wav'), wavFile(narration));
+  // Speech, in mono: 48 kbps sounds the same as 96 and halves the audio track.
   execFileSync('afconvert', [
-    ...['-f', 'm4af', '-d', 'aac@44100', '-b', '96000'],
+    ...['-f', 'm4af', '-d', `aac@${RATE}`, '-b', '48000'],
     join(work, 'narration.wav'),
     join(work, 'narration.m4a'),
   ]);
