@@ -134,6 +134,9 @@ tests/evals/              AI evals (promptfoo), outside the pnpm workspace: own 
   assertions.mjs          checks on the recorded MCP tool calls (unit tested: assertions.test.mjs)
   seed.mjs / prompt.mjs   seeded memories (refuses a non-empty API) / system prompt with the server's instructions
 docs/remote-mcp.md        remote MCP: how the OAuth flow works, provider checks, Auth0 setup, settings
+docs/test-map.md          every test layer and its scenarios: the outline; `pnpm docs:test-map` writes
+                          test-map.html (interactive, no library) and test-map.mm (Freeplane); CI checks both
+scripts/test-map.mjs      that generator; keep the outline current when a layer or scenario changes
 ```
 
 | Command                                                                                             | What it does                                                                                                                                                                                                                                                                 |

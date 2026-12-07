@@ -286,6 +286,11 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                 | ✅     |
 | AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
+Every layer and the scenarios it covers, as a mind map: open
+[docs/test-map.html](docs/test-map.html) in a browser (interactive, offline), or
+[docs/test-map.mm](docs/test-map.mm) in Freeplane or FreeMind. Both are generated
+from the outline in [docs/test-map.md](docs/test-map.md) by `pnpm docs:test-map`.
+
 ```bash
 pnpm test               # unit
 pnpm test:integration   # integration (needs Docker)

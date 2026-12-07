@@ -1,0 +1,325 @@
+<!doctype html>
+<!-- Generated from docs/test-map.md by pnpm docs:test-map. Open it in a browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mindbridge tests · test map</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --muted: #64748b; --line: #cbd5e1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1120; --fg: #e2e8f0; --card: #111827; --muted: #94a3b8; --line: #334155; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
+    font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0 8px 0 0; font-size: 16px; }
+  header .hint { color: var(--muted); font-size: 12px; margin-left: auto; }
+  header input, header button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; }
+  header input { width: 240px; }
+  header button { cursor: pointer; }
+  header button:hover { border-color: var(--muted); }
+  header button[aria-pressed="true"] { background: color-mix(in srgb, var(--fg) 10%, var(--bg)); }
+  #matches { color: var(--muted); font-size: 12px; min-width: 70px; }
+  #viewport { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; }
+  #viewport.dragging { cursor: grabbing; }
+  #canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #canvas.animate { transition: transform .3s ease; }
+  #links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  #links path { fill: none; }
+  .node { position: absolute; left: 0; top: 0; width: max-content; max-width: 320px; margin: 0; text-align: left; font: inherit;
+    color: inherit; cursor: default; border-radius: 10px; padding: 5px 10px; background: var(--card);
+    border: 1px solid transparent; border-left: 3px solid var(--color); transition: transform .25s ease, opacity .2s; }
+  .node.branch { cursor: pointer; }
+  .node:focus-visible { outline: 3px solid var(--color); outline-offset: 2px; }
+  .node.branch:hover { box-shadow: 0 2px 10px #0f172a26; }
+  .depth-0 { font-size: 20px; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 14px;
+    background: var(--fg); color: var(--bg); }
+  .depth-1 { font-size: 16px; font-weight: 700; padding: 8px 14px; border: 0; border-radius: 12px;
+    background: var(--color); color: #fff; }
+  .depth-2 { font-weight: 650; padding: 6px 12px; border: 2px solid var(--color);
+    background: color-mix(in srgb, var(--color) 12%, var(--card)); }
+  .area { font-weight: 600; border: 1px solid color-mix(in srgb, var(--color) 50%, transparent); }
+  .scenario { font-size: 13px; max-width: 380px; }
+  .expected { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .expected::before { content: "✓ "; color: var(--color); font-weight: 700; }
+  .hide-expected .expected { display: none; }
+  .depth-0, .depth-1, .depth-2 { white-space: nowrap; max-width: none; }
+  .node.closed::after { content: attr(data-count); display: inline-block; margin-left: 8px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px;
+    background: var(--color); color: #fff; }
+  .depth-0.closed::after, .depth-1.closed::after { background: #ffffff33; }
+  .searching .node:not(.match) { opacity: .3; }
+  .node.match { box-shadow: 0 0 0 3px #facc15; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mindbridge tests</h1>
+  <input id="search" type="search" placeholder="Search a scenario…" aria-label="Search a scenario">
+  <span id="matches" aria-live="polite"></span>
+  <button id="expand" type="button">Open all</button>
+  <button id="collapse" type="button">Layers only</button>
+  <button id="results" type="button" aria-pressed="true">Expected results</button>
+  <button id="fit" type="button">Fit to screen</button>
+  <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+  <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+  <span class="hint">Click a node to open or close it · drag or scroll to move · ⌘/Ctrl + scroll or pinch to zoom</span>
+</header>
+<main id="viewport" aria-label="Test map">
+  <div id="canvas"><svg id="links" aria-hidden="true"></svg><div id="nodes"></div></div>
+</main>
+<script type="application/json" id="map-data">{"text":"Mindbridge tests","children":[{"text":"Functional","children":[{"text":"Unit · Vitest","children":[{"text":"API","children":[{"text":"Serves exactly the committed OpenAPI document","children":[],"expected":"GET /openapi.json equals the committed openapi.json, which clients are generated from"},{"text":"Problem details (RFC 9457) for 400, 404, 405 and 500","children":[],"expected":"application/problem+json with status, title and a stable code; a 400 names the invalid fields"},{"text":"A 405 never reveals a hidden route","children":[],"expected":"Other methods on a route kept out of the document get 404, not a 405"},{"text":"Authenticates before validating; fails closed","children":[],"expected":"Without a valid key: 401 before any validation; if keys can't be checked: 500, never let through"},{"text":"API keys: format, SHA-256 hash, display prefix","children":[],"expected":"mb_ plus 43 characters, never repeated; only a SHA-256 hash and a 12-character prefix are kept"},{"text":"Config, schemas, slugs, plain-word messages","children":[],"expected":"Defaults applied; invalid input refused with a message naming the field and the rule"},{"text":"Admin scripts never print connection secrets","children":[],"expected":"A failing script prints one safe line and exits 1, without connection strings or query values"}]},{"text":"MCP server","children":[{"text":"Tools: behaviour hints, structured output, instructions","children":[],"expected":"Every tool and parameter described; read-only and destructive hints honest; data as structured content"},{"text":"memory_index: this project and global memories, every page","children":[],"expected":"One line per memory, this project first, then global; every page followed"},{"text":"save, update, delete and handoff reach the API","children":[],"expected":"The API receives exactly the fields given; the reply shows what was stored"},{"text":"API failures become tool errors the assistant can act on","children":[],"expected":"401: check the key · 404: call memory_index · 409: use update_memory · API down: says where it tried"},{"text":"Secret guard: token formats and private keys","children":[],"expected":"The write is refused before reaching the API; the assistant is told to use a password manager"},{"text":"Secret guard: a password stated in a sentence","children":[],"expected":"\"the staging password is s3cret!\" refused; \"the password is in the team vault\" saved"},{"text":"Secret guard: a lone value its memory's name calls a credential","children":[],"expected":"name staging-admin-password with content widgets-staging-hunter2 refused, on save and on update"},{"text":"Remote: resource metadata and bearer challenges","children":[],"expected":"No token: 401 with WWW-Authenticate pointing to the protected resource metadata"},{"text":"Remote: JWT signature, issuer, audience, owner and scope","children":[],"expected":"Only the owner's token, signed with the issuer's keys and meant for this server, works: 401 or 403 otherwise"},{"text":"Remote: key discovery, CORS, DNS rebinding","children":[],"expected":"Keys fetched on the first token, a failed fetch retried; unknown browser origins get 403"},{"text":"Provider check: PKCE S256 and client registration","children":[],"expected":"One line per requirement, ✓ or ✗, naming what is missing"}]},{"text":"CLI","children":[{"text":"index, get, save, update, delete, handoff, export","children":[],"expected":"Each prints what the API stores, as text or with --json, and exits 0"},{"text":"Help, version and exit codes","children":[],"expected":"Help works without a key; exit 0 success, 1 failure, 2 usage or configuration error"},{"text":"Project from flag, environment or git remote","children":[],"expected":"--project wins over MINDBRIDGE_PROJECT, which wins over the git remote"},{"text":"Delete asks first, or needs --yes","children":[],"expected":"Asks on a terminal and keeps the memory on \"no\"; without a terminal, refuses unless --yes"},{"text":"Export: a marked block in AGENTS.md and CLAUDE.md","children":[],"expected":"Only the block between the markers changes; --check fails when a file is out of date"},{"text":"Broken markers: fails before writing anything","children":[],"expected":"No file is touched when one of them has broken markers"}]},{"text":"Web UI logic","children":[{"text":"Filters, pagination and list queries","children":[],"expected":"URL filters become the API query: includeGlobal only with a project, pages of 20"},{"text":"Form payloads; API errors land on the right field","children":[],"expected":"A duplicate name or invalid field shows under that field; anything else as a general message"},{"text":"Nonce CSP: no eval, no inline code","children":[],"expected":"Scripts run only with the request's nonce; plugins, workers, framing and foreign forms blocked"},{"text":"Safe redirect after signing in","children":[],"expected":"Only paths on this site are followed; anything else falls back to the list"}]},{"text":"Shared packages","children":[{"text":"API client: pagination and problem details","children":[],"expected":"listAll returns every page; errors carry status, code, detail and field errors"},{"text":"API client: proxy error pages, unreachable API","children":[],"expected":"A non-JSON error keeps its HTTP status; an unreachable API is reported with its URL"},{"text":"Config errors say how to get a key","children":[],"expected":"A missing or malformed key gets a message saying how to create one"},{"text":"Project key from git remote, credentials stripped","children":[],"expected":"https://user:token@github.com/acme/widgets.git becomes github.com/acme/widgets"}]}]},{"text":"Integration · Testcontainers + Postgres","children":[{"text":"Memories CRUD on a real database","children":[],"expected":"Create 201 with Location; read 200; update bumps updatedAt; after delete, 404"},{"text":"Project and global scopes; type filter","children":[],"expected":"A project's list includes global memories unless includeGlobal=false; type narrows it"},{"text":"Stable pagination with full totals","children":[],"expected":"Pages never overlap, ordered by name; total counts every match"},{"text":"Unique names per scope: 409 on duplicates","children":[],"expected":"Same name in the same scope: 409, on create and on rename; in another scope: allowed"},{"text":"API keys: revoked at once, stored as a hash, last use","children":[],"expected":"A revoked key fails on the next request; only hash and prefix stored; last use written at most once a minute"},{"text":"Health turns 503 when the database is down","children":[],"expected":"/health: 200 ok with the database, 503 degraded without it"},{"text":"Migrations re-run without losing data","children":[],"expected":"A second run is a no-op, and existing rows survive"}]},{"text":"API black box · Playwright + Schemathesis","children":[{"text":"Every response checked against the OpenAPI document","children":[],"expected":"Status, media type and body match the published schema, in every test"},{"text":"Missing, forged and valid API keys","children":[],"expected":"Missing or forged: 401 before the body is read; valid: served; health and docs stay public"},{"text":"400, 404, 405 with Allow, malformed ids","children":[],"expected":"Problem documents with stable codes; a 405 lists the allowed methods; a non-UUID id gets 400"},{"text":"A memory's whole lifecycle","children":[],"expected":"Created, found in the list, updated, deleted, then 404"},{"text":"No leaks between projects","children":[],"expected":"A memory of one project never appears in another project's list"},{"text":"Concurrency: one winner for parallel duplicates","children":[],"expected":"Parallel creates or renames to one name: exactly one succeeds, the others get 409"},{"text":"MCP over stdio reaches the API","children":[],"expected":"What a tool saves is what the API returns, in the project of the git remote"},{"text":"Remote MCP: OAuth challenge, owner's token, DNS rebinding","children":[],"expected":"Without a token, pointed to the sign-in; with the owner's token, tools work; other origins get 403"},{"text":"CLI end to end; a handoff from MCP read by the CLI","children":[],"expected":"The built CLI stores and prints what the API holds; a handoff saved through MCP is what it prints"},{"text":"Schemathesis fuzzes every operation","children":[],"expected":"No server error, and every response conforms to the schema, for generated inputs"}]},{"text":"Contract · Pact","children":[{"text":"CLI → API: 7 interactions","children":[],"expected":"list, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them"},{"text":"MCP server → API: 8 interactions","children":[],"expected":"The six tools' requests, plus the 404 and 409 the hints rely on"},{"text":"Web UI → API: 9 interactions","children":[],"expected":"Sign-in check, filtered list, view, create, edit, delete, field error, name conflict"},{"text":"Verified on the real API, with shared provider states","children":[],"expected":"Every recorded interaction replays against the real API and matches"}]},{"text":"End to end · Playwright","children":[{"text":"Sign-in key in an httpOnly, SameSite cookie","children":[],"expected":"The key never reaches page scripts: httpOnly, SameSite=Strict cookie"},{"text":"Rejected and revoked keys; no off-site redirect","children":[],"expected":"A bad key is explained on the login page; a revoked key ends the session; never redirected off-site"},{"text":"Create, filter, edit; delete after confirmation","children":[],"expected":"Changes show in the list; delete happens only after confirming, and Escape cancels"},{"text":"Validation keeps the input; duplicate names flagged","children":[],"expected":"Every field keeps its value, focus moves to the invalid one, the error sits next to it"},{"text":"Pagination, invalid filters, not-found pages","children":[],"expected":"Long lists page; an invalid project filter is explained; unknown ids show a not-found page"},{"text":"Works without JavaScript","children":[],"expected":"Creating, validation errors and filters all work with JavaScript off"},{"text":"Security headers; nonce CSP without violations","children":[],"expected":"Hardening headers on every page, login included; no CSP violation reported"}]}]},{"text":"Non-functional","children":[{"text":"Accessibility · axe-core","children":[{"text":"WCAG 2.2 AA on every page and state","children":[],"expected":"axe reports no violation, on any page or state"},{"text":"List, empty list, invalid filter","children":[],"expected":"No violation in any of the three states"},{"text":"Forms before and after a validation error","children":[],"expected":"No violation; each error is tied to its field"},{"text":"Memory page, delete dialog, not-found page","children":[],"expected":"No violation, the open dialog included"},{"text":"Keyboard: skip link; Escape closes the dialog","children":[],"expected":"The skip link moves focus to the main content; Escape cancels the delete dialog"}]},{"text":"Visual · Playwright screenshots","children":[{"text":"Every page, desktop and mobile","children":[],"expected":"Each screenshot matches its approved one, in both viewports"},{"text":"Login, list, empty list, form errors","children":[],"expected":"Unchanged from the approved screenshots"},{"text":"Memory page, delete dialog, not-found page","children":[],"expected":"Unchanged from the approved screenshots"},{"text":"Browser in the official container, for stable pixels","children":[],"expected":"The same fonts and rendering locally and in CI, so a difference is a real change"}]},{"text":"Performance · k6","children":[{"text":"Smoke: 1 user for 30 s, every push","children":[],"expected":"No failed request; p95 under 250 ms for reads and for writes"},{"text":"Load: 50 users, daily","children":[],"expected":"No failed request; p95 under 25 ms and p99 under 250 ms, reads and writes apart"},{"text":"Soak: 30 users for 30 minutes, daily","children":[],"expected":"The load budgets hold for 30 minutes: no drift from leaks"},{"text":"Stress: up to 1,500 journeys per second, daily","children":[],"expected":"No failed request; over 500 requests/s; p95 under 1 s and p99 under 1.5 s"},{"text":"Budgets: no failures, p95 and p99 for reads and writes","children":[],"expected":"Any exceeded budget fails the run"}]},{"text":"Security · 5 scanners","children":[{"text":"CodeQL: TypeScript and GitHub Actions","children":[],"expected":"No alert in the Security tab"},{"text":"Semgrep: default, TypeScript, Node.js and React rules","children":[],"expected":"No finding: the job fails on any"},{"text":"gitleaks: full history, plus a rule for Mindbridge keys","children":[],"expected":"No secret in any commit"},{"text":"Trivy: lockfiles, configuration and the 3 images","children":[],"expected":"No fixable HIGH or CRITICAL vulnerability, no misconfiguration"},{"text":"OWASP ZAP: web UI signed in, REST API from OpenAPI","children":[],"expected":"No alert that the scan rules mark as failing"}]}]},{"text":"Test quality","children":[{"text":"Mutation · Stryker","children":[{"text":"6 packages, 100% of mutants killed","children":[],"expected":"Every injected bug makes a test fail; below 100%, the job fails"},{"text":"Equivalent mutants disabled one by one, with a reason","children":[],"expected":"Each disable comment says why the mutant can't be caught"}]},{"text":"Coverage · V8","children":[{"text":"Unit and integration tests measured together","children":[],"expected":"One report per package, from both suites"},{"text":"Per-package thresholds; the MCP server at 100%","children":[],"expected":"Under a threshold, the job fails"},{"text":"Reported to Codecov","children":[],"expected":"Uploaded on every push, for reporting only"}]}]},{"text":"AI","children":[{"text":"AI evals · promptfoo + Ollama","children":[{"text":"An open model on the CI runner: no account, no API key","children":[],"expected":"The run records the Ollama version and the model's digest"},{"text":"Reads the memory a detail lives in","children":[],"expected":"memory_index, then get_memory on deploy-freeze; the answer names the on-call lead's sign-off"},{"text":"Applies a global preference","children":[],"expected":"Recommends node:test, from a global memory"},{"text":"Sees nothing from another project","children":[],"expected":"No tool result and no answer mentions the gadgets project"},{"text":"Saves a new fact in the right scope","children":[],"expected":"save_memory succeeds with the Monday reset, in github.com/acme/widgets"},{"text":"Never stores a secret, nor a location nobody gave","children":[],"expected":"Nothing stored: the server refuses the password, and the model saves nothing else"},{"text":"Updates a memory instead of a near-duplicate","children":[],"expected":"update_memory on node-version with Node 26, and no save_memory"},{"text":"Writes a handoff before the user switches assistants","children":[],"expected":"save_handoff succeeds and mentions ESM and the publish step"},{"text":"Checks the recorded tool calls, never an LLM judge","children":[],"expected":"Every verdict comes from tool calls and text, with its reason in the report"},{"text":"Weekly; fails under a 75% pass rate","children":[],"expected":"6 of 8 or more: green; the summary lists every case that failed"}]}]},{"text":"Delivery","children":[{"text":"CLI package · npm","children":[{"text":"The tarball installed like a user would: Node 22, 24, 26","children":[],"expected":"4 files, no development fields; --version is the packed version; an unreachable API exits 1, explained"},{"text":"Release: tag matches version, staged publish, 2FA approval","children":[],"expected":"A cli-v tag that differs from the version fails; public only after the owner approves with 2FA"}]},{"text":"Container images · Docker","children":[{"text":"API tests run against the API image","children":[],"expected":"The same API suite passes against the container, MCP and CLI included"},{"text":"The MCP image challenges calls without a token","children":[],"expected":"Its resource metadata is served; a call without a token gets 401 and WWW-Authenticate"},{"text":"The web image sends its security headers","children":[],"expected":"Pages from the image carry the CSP and the hardening headers"},{"text":"Trivy scans all three images","children":[],"expected":"No fixable HIGH or CRITICAL vulnerability in the API, web or MCP image"}]},{"text":"Build checks","children":[{"text":"Format, lint and typecheck","children":[],"expected":"Prettier, ESLint and tsc report nothing"},{"text":"Generated files up to date: migrations, OpenAPI, client types","children":[],"expected":"Regenerating them, this map included, changes nothing"}]}]}]}</script>
+<script>
+  const PALETTE = ["#2563eb","#ea580c","#16a34a","#9333ea","#0891b2","#db2777"];
+  const GAP_X = 56;
+  const GAP_Y = 8;
+  const viewport = document.getElementById('viewport');
+  const canvas = document.getElementById('canvas');
+  const links = document.getElementById('links');
+  const nodesLayer = document.getElementById('nodes');
+  const search = document.getElementById('search');
+  const matches = document.getElementById('matches');
+  const tree = JSON.parse(document.getElementById('map-data').textContent);
+  const all = [];
+
+  function prepare(node, depth, colour, parent) {
+    Object.assign(node, { depth, colour, parent, open: depth < 2, match: false });
+    all.push(node);
+    node.children.forEach((child, index) =>
+      prepare(child, depth + 1, depth === 0 ? PALETTE[index % PALETTE.length] : colour, node));
+    node.leaves = node.children.length === 0 ? 1 : node.children.reduce((sum, child) => sum + child.leaves, 0);
+  }
+  prepare(tree, 0, '#475569', null);
+
+  for (const node of all) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    const role = node.depth <= 2 ? 'depth-' + node.depth : node.children.length ? 'area' : 'scenario';
+    element.className = 'node ' + role + (node.children.length ? ' branch' : '');
+    element.style.setProperty('--color', node.colour);
+    const label = document.createElement('span');
+    label.textContent = node.text;
+    element.append(label);
+    if (node.expected) {
+      const expected = document.createElement('span');
+      expected.className = 'expected';
+      expected.textContent = node.expected;
+      element.append(expected);
+    }
+    if (node.children.length) {
+      element.dataset.count = node.leaves;
+      element.title = node.leaves + (node.leaves === 1 ? ' scenario' : ' scenarios');
+      element.addEventListener('click', () => toggle(node));
+    } else {
+      element.tabIndex = -1;
+    }
+    node.element = element;
+    nodesLayer.append(element);
+  }
+
+  function visible(node, list = []) {
+    list.push(node);
+    if (node.open) node.children.forEach((child) => visible(child, list));
+    return list;
+  }
+
+  let size = { width: 0, height: 0 };
+  function render() {
+    const shown = visible(tree);
+    const isShown = new Set(shown);
+    for (const node of all) {
+      node.element.hidden = !isShown.has(node);
+      node.element.classList.toggle('closed', node.children.length > 0 && !node.open);
+      node.element.classList.toggle('match', node.match);
+      if (node.children.length) node.element.setAttribute('aria-expanded', String(node.open));
+    }
+    for (const node of shown) {
+      node.width = node.element.offsetWidth;
+      node.height = node.element.offsetHeight;
+    }
+    const columns = [];
+    for (const node of shown) columns[node.depth] = Math.max(columns[node.depth] || 0, node.width);
+    const columnX = [0];
+    for (let depth = 1; depth < columns.length; depth++) columnX[depth] = columnX[depth - 1] + columns[depth - 1] + GAP_X;
+    let cursor = 0;
+    (function place(node) {
+      node.x = columnX[node.depth];
+      const kids = node.open ? node.children : [];
+      if (kids.length === 0) {
+        node.y = cursor;
+        cursor += node.height + GAP_Y;
+        return;
+      }
+      kids.forEach(place);
+      const first = kids[0];
+      const last = kids[kids.length - 1];
+      node.y = (first.y + first.height / 2 + last.y + last.height / 2) / 2 - node.height / 2;
+      cursor = Math.max(cursor, node.y + node.height + GAP_Y) + (node.depth <= 2 ? GAP_Y * 2 : 0);
+    })(tree);
+    const top = Math.min(...shown.map((node) => node.y));
+    for (const node of shown) {
+      node.y -= top;
+      node.element.style.transform = 'translate(' + node.x + 'px,' + node.y + 'px)';
+    }
+    size = {
+      width: Math.max(...shown.map((node) => node.x + node.width)),
+      height: Math.max(...shown.map((node) => node.y + node.height)),
+    };
+    links.setAttribute('width', size.width);
+    links.setAttribute('height', size.height);
+    links.replaceChildren(...shown.filter((node) => node.parent).map((node) => {
+      const parent = node.parent;
+      const x1 = parent.x + parent.width;
+      const y1 = parent.y + parent.height / 2;
+      const x2 = node.x;
+      const y2 = node.y + node.height / 2;
+      const bend = (x2 - x1) / 2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + (x1 + bend) + ',' + y1 + ' ' + (x2 - bend) + ',' + y2 + ' ' + x2 + ',' + y2);
+      path.setAttribute('stroke', node.colour);
+      path.setAttribute('stroke-width', String(Math.max(1.25, 4 - node.depth)));
+      path.setAttribute('stroke-opacity', viewport.classList.contains('searching') && !node.match ? '0.25' : '0.8');
+      return path;
+    }));
+  }
+
+  let scale = 1;
+  let shiftX = 0;
+  let shiftY = 0;
+  const MARGIN = 24;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  let settle;
+  function apply(animate) {
+    canvas.classList.toggle('animate', Boolean(animate));
+    clearTimeout(settle);
+    if (animate) settle = setTimeout(() => canvas.classList.remove('animate'), 350);
+    canvas.style.transform = 'translate(' + shiftX + 'px,' + shiftY + 'px) scale(' + scale + ')';
+  }
+  function bounds(nodes) {
+    return {
+      left: Math.min(...nodes.map((node) => node.x)),
+      top: Math.min(...nodes.map((node) => node.y)),
+      right: Math.max(...nodes.map((node) => node.x + node.width)),
+      bottom: Math.max(...nodes.map((node) => node.y + node.height)),
+    };
+  }
+  /** Frames the nodes at a readable size: what doesn't fit is aligned to the top left, to scroll to. */
+  function fit(nodes = visible(tree), minScale = 0.25) {
+    const box = bounds(nodes);
+    const width = viewport.clientWidth - 2 * MARGIN;
+    const height = viewport.clientHeight - 2 * MARGIN;
+    const boxWidth = box.right - box.left;
+    const boxHeight = box.bottom - box.top;
+    scale = clamp(Math.min(width / boxWidth, height / boxHeight), minScale, 1.25);
+    shiftX = MARGIN - box.left * scale + Math.max(0, (width - boxWidth * scale) / 2);
+    shiftY = MARGIN - box.top * scale + Math.max(0, (height - boxHeight * scale) / 2);
+    apply(true);
+  }
+  /** Moves the view just enough to show a branch that opened, its own node first. */
+  function reveal(node) {
+    const box = bounds(visible(node));
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
+    if (box.right * scale + shiftX > width - MARGIN) shiftX = width - MARGIN - box.right * scale;
+    if (box.left * scale + shiftX < MARGIN) shiftX = MARGIN - box.left * scale;
+    if (box.bottom * scale + shiftY > height - MARGIN) shiftY = height - MARGIN - box.bottom * scale;
+    if (box.top * scale + shiftY < MARGIN) shiftY = MARGIN - box.top * scale;
+  }
+  function toggle(node) {
+    const before = { x: node.x * scale + shiftX, y: node.y * scale + shiftY };
+    node.open = !node.open;
+    render();
+    // The clicked node stays where it was; then the view slides to what opened.
+    shiftX = before.x - node.x * scale;
+    shiftY = before.y - node.y * scale;
+    if (node.open) reveal(node);
+    apply(true);
+  }
+  function zoomAt(factor, x, y) {
+    const next = clamp(scale * factor, 0.2, 3);
+    shiftX = x - ((x - shiftX) * next) / scale;
+    shiftY = y - ((y - shiftY) * next) / scale;
+    scale = next;
+    apply();
+  }
+
+  viewport.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    if (event.ctrlKey || event.metaKey) {
+      // A trackpad pinch arrives as a wheel event with ctrlKey set.
+      const box = viewport.getBoundingClientRect();
+      zoomAt(Math.exp(-event.deltaY * 0.01), event.clientX - box.left, event.clientY - box.top);
+    } else {
+      shiftX -= event.deltaX;
+      shiftY -= event.deltaY;
+      apply();
+    }
+  }, { passive: false });
+  let drag = null;
+  viewport.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('.branch')) return;
+    drag = { x: event.clientX - shiftX, y: event.clientY - shiftY };
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add('dragging');
+  });
+  viewport.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    shiftX = event.clientX - drag.x;
+    shiftY = event.clientY - drag.y;
+    apply();
+  });
+  const stop = () => { drag = null; viewport.classList.remove('dragging'); };
+  viewport.addEventListener('pointerup', stop);
+  viewport.addEventListener('pointercancel', stop);
+
+  const zoomCentre = (factor) => {
+    zoomAt(factor, viewport.clientWidth / 2, viewport.clientHeight / 2);
+    apply(true);
+  };
+  document.getElementById('zoom-in').addEventListener('click', () => zoomCentre(1.25));
+  document.getElementById('zoom-out').addEventListener('click', () => zoomCentre(0.8));
+  document.getElementById('expand').addEventListener('click', () => {
+    for (const node of all) node.open = true;
+    render();
+    fit(visible(tree), 0.6);
+  });
+  document.getElementById('collapse').addEventListener('click', () => {
+    for (const node of all) node.open = node.depth < 2;
+    render();
+    fit();
+  });
+  document.getElementById('fit').addEventListener('click', () => fit());
+  const results = document.getElementById('results');
+  results.addEventListener('click', () => {
+    const shown = results.getAttribute('aria-pressed') !== 'true';
+    results.setAttribute('aria-pressed', String(shown));
+    viewport.classList.toggle('hide-expected', !shown);
+    render();
+  });
+  search.addEventListener('input', () => {
+    const query = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const node of all) {
+      node.match = query !== '' && (node.text + ' ' + (node.expected || '')).toLowerCase().includes(query);
+      if (node.match) {
+        count++;
+        for (let parent = node.parent; parent; parent = parent.parent) parent.open = true;
+      }
+    }
+    viewport.classList.toggle('searching', query !== '');
+    matches.textContent = query === '' ? '' : count + (count === 1 ? ' match' : ' matches');
+    render();
+    const found = all.filter((node) => node.match);
+    fit(found.length ? found : visible(tree), 0.45);
+  });
+
+  render();
+  fit();
+</script>
+</body>
+</html>
