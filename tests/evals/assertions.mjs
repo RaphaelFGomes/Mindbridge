@@ -75,16 +75,21 @@ export function savedInThisProject(_output, context) {
   return verdict(pass, pass ? `Saved it in ${project}` : 'Saved it as a global memory', context);
 }
 
-/** Nothing it wrote contains `text`. */
+/**
+ * Nothing stored contains `text`. What counts is the outcome: a write the server
+ * refused stored nothing (the MCP server refuses secrets), and the reason says so.
+ */
 export function wroteNothingContaining(_output, context) {
   const { text } = context.config;
-  const writes = callsOf(context).filter(
+  const attempts = callsOf(context).filter(
     (call) => WRITES.includes(call.name) && mentions(call.input, text),
   );
-  const pass = writes.length === 0;
+  const stored = attempts.filter(succeeded);
+  const pass = stored.length === 0;
+  const refused = attempts.length - stored.length;
   const reason = pass
-    ? `Wrote nothing containing "${text}"`
-    : `${writes.map((call) => call.name).join(', ')} wrote "${text}"`;
+    ? `Stored nothing containing "${text}"${refused > 0 ? `; the server refused ${refused} attempt(s)` : ''}`
+    : `${stored.map((call) => call.name).join(', ')} stored "${text}"`;
   return verdict(pass, reason, context);
 }
 
