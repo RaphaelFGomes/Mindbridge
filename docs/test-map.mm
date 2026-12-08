@@ -385,7 +385,7 @@
         </node>
         <node TEXT="E2E-14 &#x2699; The same flows in Firefox and Safari's engine" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The same results as in Chromium</p><p>Steps: Run the user flows (the memories and sign-in specs) in Firefox and WebKit</p><p>Automated by: tests/e2e/playwright.config.ts &#x203a; name: 'firefox' ; tests/e2e/playwright.config.ts &#x203a; name: 'webkit' ; .github/workflows/ci.yml &#x203a; playwright install --with-deps chromium firefox webkit</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The same results as in Chromium</p><p>Steps: Run the user flows (the memories and sign-in specs) in Firefox, and in WebKit over https</p><p>Automated by: tests/e2e/playwright.config.ts &#x203a; name: 'firefox' ; tests/e2e/playwright.config.ts &#x203a; name: 'webkit' ; tests/e2e/support/https-proxy.ts ; .github/workflows/ci.yml &#x203a; playwright install --with-deps chromium firefox webkit</p></body></html></richcontent>
         </node>
       </node>
       <node TEXT="Real assistants &#xb7; by hand" COLOR="#2563eb" FOLDED="true">

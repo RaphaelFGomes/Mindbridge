@@ -152,7 +152,7 @@ scripts/video/            their renderer (macOS only): Playwright frames, `say` 
 | `pnpm test:api`                                                                                     | Playwright API tests (needs `pnpm db:up`; starts the built API on :4010, or uses `API_URL`)                                                                                                                                                                                  |
 | `pnpm test:coverage`                                                                                | Unit + integration with coverage + thresholds (needs Docker)                                                                                                                                                                                                                 |
 | `pnpm --filter @mindbridge/api openapi:export` then `pnpm --filter @mindbridge/api-client generate` | After an API change: refresh `openapi.json` and the client types (CI fails if stale)                                                                                                                                                                                         |
-| `pnpm test:e2e`                                                                                     | Browser E2E + accessibility (needs `pnpm db:up`; builds and starts API :4011 + web :3011)                                                                                                                                                                                    |
+| `pnpm test:e2e`                                                                                     | Browser E2E + accessibility (needs `pnpm db:up`; builds and starts API :4011 + web :3011, and https :3443 for WebKit)                                                                                                                                                        |
 | `pnpm visual:browser` then `pnpm test:visual`                                                       | Visual snapshots; the browser runs in the official Playwright container (`-- --update-snapshots` to accept an intended change, then commit `tests/e2e/specs/__screenshots__`)                                                                                                |
 | `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                                                                                                                 |
 | `pnpm test:contract`                                                                                | Pact: consumers (CLI, MCP, web) record their contracts in `pacts/`, then the real API verifies them (needs Docker: Testcontainers)                                                                                                                                           |
@@ -755,13 +755,23 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   plays them from GitHub uploads (user-attachments).
 - 2026-12-07: E2E-14 and A11Y-07 automated (134 automated, 1 to automate:
   PERF-06). `firefox` and `webkit` projects run the user flows (memories and
-  sign-in specs) on the session the Chromium setup saved; the Secure cookie
-  works on http://127.0.0.1 in all three engines (Playwright #43115).
+  sign-in specs) on the session the Chromium setup saved. The first CI run
+  failed in WebKit only: on Linux, libsoup refuses a Secure cookie over http,
+  even on 127.0.0.1 (it decides by the scheme; Playwright #43115 fixed only its
+  own HTTP client), and the session cookie is Secure in production builds. The
+  webkit project goes through `support/https-proxy.ts` (self-signed, started by
+  the config; it rewrites Next.js's absolute redirects, built from :3011).
   `expectAccessible` also fails on sideways scrolling, naming the text or box
   that overflows (a long word overflows with no box sticking out: checking boxes
   alone missed it), and the `reflow` project runs the accessibility spec 320 px
-  wide; the login page moved there from auth.spec.ts, signed out. The pages
-  already reflow (checked before: every page at 320 px, E2E-length names).
+  wide; the login page moved there from auth.spec.ts, signed out. It found a
+  real overflow the macOS probe had missed: with the runner's wider fonts, the
+  memory page's button row (no wrap) pushed the page to 330 px. That row, the
+  form's and the dialog's now wrap; reproduced first with Verdana standing in
+  for the Linux fonts, and the 1280 and 412 px screenshots are byte-identical
+  with and without the fix (the visual baselines allow no pixel). In the
+  sandbox, `next build` needs `--webpack`: Turbopack's PostCSS worker opens a
+  port.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

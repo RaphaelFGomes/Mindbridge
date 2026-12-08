@@ -172,7 +172,7 @@ the generator fails when one does not, or names a case that does not exist.
 | E2E-11 | Not-found pages | 1. Open an unknown id and a malformed one | A not-found page for both | ⚙ Automated:<br>`tests/e2e/specs/memories.spec.ts` › shows a not-found page for unknown or malformed ids |
 | E2E-12 | Works without JavaScript | 1. With JavaScript off: create a memory, trigger a validation error, filter the list | Each works; the input is kept on errors | ⚙ Automated:<br>`tests/e2e/specs/no-javascript.spec.ts` › Without JavaScript (3 tests) |
 | E2E-13 | Security headers and a nonce CSP on every page | 1. Open every page, the login page included; collect headers and CSP violation reports | The hardening headers on every page; no CSP violation | ⚙ Automated:<br>`tests/e2e/specs/security-headers.spec.ts` › Security headers (3 tests) |
-| E2E-14 | The same flows in Firefox and Safari's engine | 1. Run the user flows (the memories and sign-in specs) in Firefox and WebKit | The same results as in Chromium | ⚙ Automated:<br>`tests/e2e/playwright.config.ts` › name: 'firefox'<br>`tests/e2e/playwright.config.ts` › name: 'webkit'<br>`.github/workflows/ci.yml` › playwright install --with-deps chromium firefox webkit |
+| E2E-14 | The same flows in Firefox and Safari's engine | 1. Run the user flows (the memories and sign-in specs) in Firefox, and in WebKit over https | The same results as in Chromium | ⚙ Automated:<br>`tests/e2e/playwright.config.ts` › name: 'firefox'<br>`tests/e2e/playwright.config.ts` › name: 'webkit'<br>`tests/e2e/support/https-proxy.ts`<br>`.github/workflows/ci.yml` › playwright install --with-deps chromium firefox webkit |
 
 ### Real assistants · by hand
 

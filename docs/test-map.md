@@ -318,10 +318,11 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ▸ Open every page, the login page included; collect headers and CSP violation reports
   - ✓ The hardening headers on every page; no CSP violation
 - `E2E-14` The same flows in Firefox and Safari's engine
-  - ▸ Run the user flows (the memories and sign-in specs) in Firefox and WebKit
+  - ▸ Run the user flows (the memories and sign-in specs) in Firefox, and in WebKit over https
   - ✓ The same results as in Chromium
   - ⚙ tests/e2e/playwright.config.ts › name: 'firefox'
   - ⚙ tests/e2e/playwright.config.ts › name: 'webkit'
+  - ⚙ tests/e2e/support/https-proxy.ts
   - ⚙ .github/workflows/ci.yml › playwright install --with-deps chromium firefox webkit
 
 ### Real assistants · by hand

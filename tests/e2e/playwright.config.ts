@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { apiUrl, databaseUrl, sessionFile, webUrl } from './support/env.js';
+import { apiUrl, databaseUrl, httpsWebUrl, sessionFile, webUrl } from './support/env.js';
 
 const isCI = Boolean(process.env.CI);
 const port = (url: string) => new URL(url).port;
@@ -17,8 +17,10 @@ const containerBrowser = {
 };
 
 /**
- * Starts the built API (:4011) and web app (:3011) unless E2E_WEB_URL points at
- * running ones. The web app runs in production mode (`next start`).
+ * Starts the built API (:4011), the web app (:3011) and https in front of it for
+ * WebKit (:3443) unless E2E_WEB_URL points at running ones (then set
+ * E2E_HTTPS_WEB_URL too, or leave out the webkit project). The web app runs in
+ * production mode (`next start`).
  */
 export default defineConfig({
   testDir: './specs',
@@ -56,7 +58,8 @@ export default defineConfig({
     },
     // The user flows in Firefox and Safari's engine (E2E-14). Accessibility, CSP and
     // screenshots stay on Chromium: they check the app, not the engine. The session
-    // signed in on Chromium is just a cookie, valid in any browser.
+    // signed in on Chromium is just a cookie, valid in any browser. WebKit goes over
+    // https: on Linux it drops Secure cookies over http, even on 127.0.0.1.
     {
       name: 'firefox',
       testMatch: /(memories|auth)\.spec\.ts/,
@@ -67,7 +70,12 @@ export default defineConfig({
       name: 'webkit',
       testMatch: /(memories|auth)\.spec\.ts/,
       dependencies: ['setup'],
-      use: { ...devices['Desktop Safari'], storageState: sessionFile },
+      use: {
+        ...devices['Desktop Safari'],
+        baseURL: httpsWebUrl,
+        ignoreHTTPSErrors: true,
+        storageState: sessionFile,
+      },
     },
     // WCAG 1.4.10 reflow (A11Y-07): every page 320 px wide, the width of a 1280 px
     // window zoomed to 400%, with no sideways scrolling (checked by expectAccessible).
@@ -126,6 +134,14 @@ export default defineConfig({
           // Overrides a local apps/web/.env.local shortcut: the login flow is what we test.
           MINDBRIDGE_API_KEY: '',
         },
+      },
+      {
+        command: 'node support/https-proxy.ts',
+        url: `${httpsWebUrl}/login`,
+        ignoreHTTPSErrors: true,
+        reuseExistingServer: !isCI,
+        timeout: 60_000,
+        env: { E2E_HTTPS_UPSTREAM: webUrl, E2E_HTTPS_PORT: port(httpsWebUrl) },
       },
     ],
   }),

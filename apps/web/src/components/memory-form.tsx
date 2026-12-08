@@ -168,7 +168,7 @@ export function MemoryForm({ action, memory, defaultProject, cancelHref }: Memor
         </p>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : creating ? 'Create memory' : 'Save changes'}
         </Button>

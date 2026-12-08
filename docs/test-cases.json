@@ -1516,13 +1516,14 @@
     "layer": "End to end · Playwright",
     "area": "",
     "steps": [
-      "Run the user flows (the memories and sign-in specs) in Firefox and WebKit"
+      "Run the user flows (the memories and sign-in specs) in Firefox, and in WebKit over https"
     ],
     "expected": "The same results as in Chromium",
     "status": "Automated",
     "automatedBy": [
       "tests/e2e/playwright.config.ts › name: 'firefox'",
       "tests/e2e/playwright.config.ts › name: 'webkit'",
+      "tests/e2e/support/https-proxy.ts",
       ".github/workflows/ci.yml › playwright install --with-deps chromium firefox webkit"
     ],
     "notes": ""

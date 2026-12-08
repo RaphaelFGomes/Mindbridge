@@ -42,7 +42,7 @@ export function AlertDialogContent({
         <Primitive.Description className="text-sm text-muted-foreground">
           {description}
         </Primitive.Description>
-        <div className="flex justify-end gap-2">{children}</div>
+        <div className="flex flex-wrap justify-end gap-2">{children}</div>
       </Primitive.Content>
     </Primitive.Portal>
   );
