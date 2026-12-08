@@ -351,9 +351,11 @@ requests start failing or capacity collapses.
 The MCP index scenario goes through the remote MCP server, as a remote assistant
 does (HTTP + OAuth, with a stand-in authorization server signing the token): it
 seeds 2,000 memories, and 20 assistants call `memory_index` for 3 minutes. Every
-call must list all 2,000, none may fail, and p95 must stay under 500 ms:
-`memory_index` reads them from the API 100 at a time, so a call is 20 reads in a
-row, each within the load budget. It runs daily with the others.
+call must list all 2,000, none may fail, and p95 must stay under 1 s (p99 under
+1.5 s): about twice the first run on a GitHub runner, median 225 ms and p95
+426 ms. A call costs 120 ms even alone: `memory_index` reads the 2,000 from the
+API 100 at a time and answers with about 600 KB, every content included, though
+the index shows none. It runs daily with the others.
 
 AI evals ([`tests/evals`](tests/evals)) ask whether a model actually uses the
 memory well. [promptfoo](https://www.promptfoo.dev) gives a model the real MCP

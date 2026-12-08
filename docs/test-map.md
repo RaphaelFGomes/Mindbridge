@@ -436,7 +436,7 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ⚙ tests/performance/lib/workload.ts › export function cleanup
 - `PERF-06` The MCP index with many memories
   - ▸ Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily
-  - ✓ No failed call; every call lists all 2,000; p95 under 500 ms and p99 under 1 s (20 API reads per call, each within the load budget)
+  - ✓ No failed call; every call lists all 2,000; p95 under 1 s and p99 under 1.5 s (about twice the first run: p95 426 ms)
   - ⚙ tests/performance/scenarios/mcp-index.ts
   - ⚙ tests/performance/lib/thresholds.ts › mcpIndexThresholds
   - ⚙ tests/performance/support/authorization-server.mjs

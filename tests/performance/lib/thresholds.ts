@@ -49,16 +49,19 @@ export const stressThresholds = {
 };
 
 /**
- * The MCP index with 2,000 memories under 20 users (PERF-06). memory_index reads
- * them from the API 100 at a time: 20 reads in a row, each within the load
- * budget (p95 25 ms), so the call gets 20 times that, p95 500 ms, and p99 1 s.
- * The MCP side alone (JSON-RPC, 2,000 index lines) takes about 6 ms in-process.
- * To re-calibrate on the first CI baselines, as the budgets above were.
+ * The MCP index with 2,000 memories under 20 users (PERF-06). Calibrated on the
+ * first run (2026-12-08, GitHub-hosted runner): 2,318 calls, none failed, each
+ * listing all 2,000; median 225 ms, p95 426 ms, p99 517 ms, 122 ms at best. A
+ * call reads the 2,000 from the API 100 at a time (20 pages) and answers with
+ * about 600 KB: every content travels, though the index shows none (backlog
+ * item 7). The first budget, 20 reads at the load p95 of 25 ms each (p95 500 ms),
+ * held with too little room to stay quiet on a slower runner. These give about
+ * 2x, like the stress budgets: they fail when the index slows down or a call fails.
  */
 export const mcpIndexThresholds = {
   http_req_failed: ['rate==0'],
   checks: ['rate==1'],
-  'http_req_duration{op:mcp}': ['p(95)<500', 'p(99)<1000'],
+  'http_req_duration{op:mcp}': ['p(95)<1000', 'p(99)<1500'],
 };
 
 /** Statistics kept for every latency metric (the summary reads p95 and p99). */

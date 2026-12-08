@@ -81,7 +81,8 @@ GitHub description:
    The first stress run moved 10.5 KB per request and saturated at about
    820 req/s; serializing full lists is the likely bottleneck (profile first).
    PERF-06 measures it: with 2,000 memories, one `memory_index` call is 20 API
-   pages and a 463 KB answer (the text index, then the same list structured).
+   pages and about 600 KB (the text index, then the same list structured), 122 ms
+   alone, p95 426 ms at 10 calls/s (first run, 2026-12-08).
 
 ## Roadmap
 
@@ -787,6 +788,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   into the real `buildHttpApp`, the real token verifier): the scenario's exact
   request lists all 2,000 memories, and a wrong audience, owner or key is
   refused. k6 itself (AGPL) runs only in CI.
+- 2026-12-08: the first `mcp-index` run passed (2,318 calls, none failed, all
+  2,000 listed each time): median 225 ms, p95 426 ms, p99 517 ms. That left 15%
+  under the first budget (p95 500 ms), too little for a quiet daily run on a
+  slower runner: now p95 1 s and p99 1.5 s, about 2x as for stress. Each call
+  costs 122 ms even alone and moves about 600 KB: backlog item 7 is where the
+  time goes, and would let the budget tighten again.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).
