@@ -509,7 +509,7 @@
         </node>
         <node TEXT="PERF-06 &#x2699; The MCP index with many memories" COLOR="#ea580c">
           <edge COLOR="#ea580c" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No failed call; every call lists all 2,000; p95 under 1 s and p99 under 1.5 s (about twice the first run: p95 426 ms)</p><p>Steps: Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily</p><p>Automated by: tests/performance/scenarios/mcp-index.ts ; tests/performance/lib/thresholds.ts &#x203a; mcpIndexThresholds ; tests/performance/support/authorization-server.mjs ; .github/workflows/performance.yml &#x203a; Start the remote MCP server</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No failed call; every call lists all 2,000; p95 under 200 ms and p99 under 300 ms (about twice a run: p95 97 ms, 426 ms before the lighter index)</p><p>Steps: Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily</p><p>Automated by: tests/performance/scenarios/mcp-index.ts ; tests/performance/lib/thresholds.ts &#x203a; mcpIndexThresholds ; tests/performance/support/authorization-server.mjs ; .github/workflows/performance.yml &#x203a; Start the remote MCP server</p></body></html></richcontent>
         </node>
       </node>
       <node TEXT="Security &#xb7; 5 scanners" COLOR="#ea580c" FOLDED="true">

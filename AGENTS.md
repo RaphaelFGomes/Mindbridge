@@ -80,7 +80,8 @@ GitHub description:
    lists the same memories without content, in pages of up to 1,000; the MCP
    `memory_index` and `mindbridge index` read it. PERF-06 had measured the
    cost: with 2,000 memories, one call read 20 pages of full memories (about
-   1.2 MB of contents), 122 ms alone, p95 426 ms at 10 calls/s.
+   1.2 MB of contents), 122 ms alone, p95 426 ms at 10 calls/s. With the index:
+   44 ms alone, p95 97 ms (4.4x faster).
 
 ## Roadmap
 
@@ -806,6 +807,12 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   the k6 workload's index read uses the endpoint too. Stryker can't run in the
   sandbox (it listens on a port): the new code's mutants were checked by hand
   (Zod's `pick` drops a key whose mask is false), and CI runs it.
+- 2026-12-08: CI green on the index (Pact, integration, Stryker 100% on every
+  package). The next `mcp-index` run, same load: median 58 ms (was 225), p95
+  97 ms (426), p99 124 ms (517), 44 ms at best (122), 2,578 calls, none failed.
+  The budget tightened to p95 200 ms and p99 300 ms, about 2x: the old one (1 s,
+  1.5 s) would have let a 5x regression through. What remains is mostly the
+  MCP's answer, about 600 KB: the text index and the same list structured.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).
