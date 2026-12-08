@@ -1516,12 +1516,16 @@
     "layer": "End to end · Playwright",
     "area": "",
     "steps": [
-      "Run the E2E suite in Firefox and WebKit"
+      "Run the user flows (the memories and sign-in specs) in Firefox and WebKit"
     ],
     "expected": "The same results as in Chromium",
-    "status": "To automate",
-    "automatedBy": [],
-    "notes": "Add Firefox and WebKit projects to tests/e2e/playwright.config.ts for the functional specs; screenshots stay on Chromium"
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/playwright.config.ts › name: 'firefox'",
+      "tests/e2e/playwright.config.ts › name: 'webkit'",
+      ".github/workflows/ci.yml › playwright install --with-deps chromium firefox webkit"
+    ],
+    "notes": ""
   },
   {
     "id": "RA-01",
@@ -1657,7 +1661,7 @@
     "expected": "No violation",
     "status": "Automated",
     "automatedBy": [
-      "tests/e2e/specs/auth.spec.ts › the login page is accessible"
+      "tests/e2e/specs/accessibility.spec.ts › login page"
     ],
     "notes": ""
   },
@@ -1699,12 +1703,15 @@
     "layer": "Accessibility · axe-core",
     "area": "",
     "steps": [
-      "Open every page 320 px wide"
+      "Open every page and state 320 px wide (the accessibility spec in the reflow project)"
     ],
     "expected": "No horizontal scrolling; axe still clean",
-    "status": "To automate",
-    "automatedBy": [],
-    "notes": "A Playwright project with a 320 px viewport that runs the accessibility spec and checks the page width"
+    "status": "Automated",
+    "automatedBy": [
+      "tests/e2e/playwright.config.ts › name: 'reflow'",
+      "tests/e2e/fixtures.ts › function horizontalOverflow"
+    ],
+    "notes": ""
   },
   {
     "id": "VIS-01",

@@ -1,8 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { expect, expectAccessible, test } from '../fixtures.js';
 
-/** axe-core (WCAG 2.2 A/AA) on every signed-in page and state. The login page is in auth.spec.ts. */
+/**
+ * axe-core (WCAG 2.2 A/AA) on every page and state, and no sideways scrolling.
+ * Runs in the chromium project, and 320 px wide in the reflow project (A11Y-07).
+ */
 test.describe('Accessibility', () => {
+  test.describe('signed out', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('login page', { tag: '@A11Y-04' }, async ({ page }) => {
+      await page.goto('/login');
+      await expect(page.getByLabel('API key')).toBeVisible();
+      await expectAccessible(page);
+    });
+  });
+
   test('memories list', { tag: '@A11Y-01' }, async ({ page, project, seed }) => {
     await seed.memory({ type: 'user' });
     await seed.memory({ type: 'reference' });

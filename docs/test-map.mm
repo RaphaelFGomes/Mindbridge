@@ -383,9 +383,9 @@
           <edge COLOR="#2563eb" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The hardening headers on every page; no CSP violation</p><p>Steps: Open every page, the login page included; collect headers and CSP violation reports</p><p>Automated by: tests/e2e/specs/security-headers.spec.ts &#x203a; Security headers (3 tests)</p></body></html></richcontent>
         </node>
-        <node TEXT="E2E-14 &#x1f527; The same flows in Firefox and Safari's engine" COLOR="#2563eb">
+        <node TEXT="E2E-14 &#x2699; The same flows in Firefox and Safari's engine" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The same results as in Chromium</p><p>Steps: Run the E2E suite in Firefox and WebKit</p><p>To automate: Add Firefox and WebKit projects to tests/e2e/playwright.config.ts for the functional specs; screenshots stay on Chromium</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The same results as in Chromium</p><p>Steps: Run the user flows (the memories and sign-in specs) in Firefox and WebKit</p><p>Automated by: tests/e2e/playwright.config.ts &#x203a; name: 'firefox' ; tests/e2e/playwright.config.ts &#x203a; name: 'webkit' ; .github/workflows/ci.yml &#x203a; playwright install --with-deps chromium firefox webkit</p></body></html></richcontent>
         </node>
       </node>
       <node TEXT="Real assistants &#xb7; by hand" COLOR="#2563eb" FOLDED="true">
@@ -433,7 +433,7 @@
         </node>
         <node TEXT="A11Y-04 &#x2699; The login page" COLOR="#ea580c">
           <edge COLOR="#ea580c" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No violation</p><p>Steps: Run axe on the login page</p><p>Automated by: tests/e2e/specs/auth.spec.ts &#x203a; the login page is accessible</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No violation</p><p>Steps: Run axe on the login page</p><p>Automated by: tests/e2e/specs/accessibility.spec.ts &#x203a; login page</p></body></html></richcontent>
         </node>
         <node TEXT="A11Y-05 &#x2699; Keyboard: the skip link and the dialog" COLOR="#ea580c">
           <edge COLOR="#ea580c" WIDTH="1"/>
@@ -443,9 +443,9 @@
           <edge COLOR="#ea580c" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Every control has a name; errors are announced; the reading order follows the page</p><p>Steps: With VoiceOver or NVDA: sign in, filter, create a memory with an error, edit it, delete it</p><p>Manual: axe checks the markup, not what a screen reader announces or how reading flows: that takes a person</p></body></html></richcontent>
         </node>
-        <node TEXT="A11Y-07 &#x1f527; Reflow at 320 pixels" COLOR="#ea580c">
+        <node TEXT="A11Y-07 &#x2699; Reflow at 320 pixels" COLOR="#ea580c">
           <edge COLOR="#ea580c" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No horizontal scrolling; axe still clean</p><p>Steps: Open every page 320 px wide</p><p>To automate: A Playwright project with a 320 px viewport that runs the accessibility spec and checks the page width</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No horizontal scrolling; axe still clean</p><p>Steps: Open every page and state 320 px wide (the accessibility spec in the reflow project)</p><p>Automated by: tests/e2e/playwright.config.ts &#x203a; name: 'reflow' ; tests/e2e/fixtures.ts &#x203a; function horizontalOverflow</p></body></html></richcontent>
         </node>
       </node>
       <node TEXT="Visual &#xb7; Playwright screenshots" COLOR="#ea580c" FOLDED="true">

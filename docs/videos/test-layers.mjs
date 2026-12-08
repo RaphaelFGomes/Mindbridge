@@ -94,7 +94,7 @@ export default {
   <div class="col grow">
     <div class="card blue" data-step="1"><span class="big">144</span><p>test cases, each with its steps and expected result</p></div>
     <div class="card green" data-step="1"><span class="big">485</span><p>automated tests, each tagged with its case</p></div>
-    <div class="card orange" data-step="2"><p><b>132</b> automated<br /><b>9</b> manual<br /><b>3</b> still to automate</p></div>
+    <div class="card orange" data-step="2"><p><b>134</b> automated<br /><b>9</b> manual<br /><b>1</b> still to automate</p></div>
   </div>
 </div>`,
       beats: [

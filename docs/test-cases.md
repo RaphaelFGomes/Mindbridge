@@ -7,7 +7,7 @@ from the outline in [test-map.md](test-map.md), which also draws the
 [test map](test-map.html); as [CSV](test-cases.csv) for a test management tool
 (TestRail, Qase, Xray) or a spreadsheet.
 
-**144 cases: 132 automated, 9 manual, 3 to automate.**
+**144 cases: 134 automated, 9 manual, 1 to automate.**
 Each of the 485 automated tests in the repository carries the ID of its case
 (a Vitest or Playwright tag: `vitest --tags-filter U-MCP-08`, `playwright test --grep @BB-07`);
 the generator fails when one does not, or names a case that does not exist.
@@ -24,9 +24,9 @@ the generator fails when one does not, or names a case that does not exist.
 | Functional | Integration · Testcontainers + Postgres | 9 | 9 | 0 | 0 |
 | Functional | API black box · Playwright + Schemathesis | 10 | 10 | 0 | 0 |
 | Functional | Contract · Pact | 4 | 4 | 0 | 0 |
-| Functional | End to end · Playwright | 14 | 13 | 0 | 1 |
+| Functional | End to end · Playwright | 14 | 14 | 0 | 0 |
 | Functional | Real assistants · by hand | 5 | 0 | 5 | 0 |
-| Non-functional | Accessibility · axe-core | 7 | 5 | 1 | 1 |
+| Non-functional | Accessibility · axe-core | 7 | 6 | 1 | 0 |
 | Non-functional | Visual · Playwright screenshots | 7 | 6 | 1 | 0 |
 | Non-functional | Performance · k6 | 6 | 5 | 0 | 1 |
 | Non-functional | Security · 5 scanners | 8 | 7 | 1 | 0 |
@@ -36,7 +36,7 @@ the generator fails when one does not, or names a case that does not exist.
 | Delivery | CLI package · npm | 3 | 2 | 1 | 0 |
 | Delivery | Container images · Docker | 4 | 4 | 0 | 0 |
 | Delivery | Build checks | 3 | 3 | 0 | 0 |
-| **Total** | | **144** | **132** | **9** | **3** |
+| **Total** | | **144** | **134** | **9** | **1** |
 
 ## Functional
 
@@ -172,7 +172,7 @@ the generator fails when one does not, or names a case that does not exist.
 | E2E-11 | Not-found pages | 1. Open an unknown id and a malformed one | A not-found page for both | ⚙ Automated:<br>`tests/e2e/specs/memories.spec.ts` › shows a not-found page for unknown or malformed ids |
 | E2E-12 | Works without JavaScript | 1. With JavaScript off: create a memory, trigger a validation error, filter the list | Each works; the input is kept on errors | ⚙ Automated:<br>`tests/e2e/specs/no-javascript.spec.ts` › Without JavaScript (3 tests) |
 | E2E-13 | Security headers and a nonce CSP on every page | 1. Open every page, the login page included; collect headers and CSP violation reports | The hardening headers on every page; no CSP violation | ⚙ Automated:<br>`tests/e2e/specs/security-headers.spec.ts` › Security headers (3 tests) |
-| E2E-14 | The same flows in Firefox and Safari's engine | 1. Run the E2E suite in Firefox and WebKit | The same results as in Chromium | 🔧 To automate:<br>Add Firefox and WebKit projects to tests/e2e/playwright.config.ts for the functional specs; screenshots stay on Chromium |
+| E2E-14 | The same flows in Firefox and Safari's engine | 1. Run the user flows (the memories and sign-in specs) in Firefox and WebKit | The same results as in Chromium | ⚙ Automated:<br>`tests/e2e/playwright.config.ts` › name: 'firefox'<br>`tests/e2e/playwright.config.ts` › name: 'webkit'<br>`.github/workflows/ci.yml` › playwright install --with-deps chromium firefox webkit |
 
 ### Real assistants · by hand
 
@@ -193,10 +193,10 @@ the generator fails when one does not, or names a case that does not exist.
 | A11Y-01 | The list in every state | 1. Run axe on the list, the empty list and the list with an invalid filter | No WCAG 2.2 AA violation | ⚙ Automated:<br>`tests/e2e/specs/accessibility.spec.ts` › memories list<br>`tests/e2e/specs/accessibility.spec.ts` › empty list<br>`tests/e2e/specs/accessibility.spec.ts` › list with an invalid filter |
 | A11Y-02 | The forms, before and after an error | 1. Run axe on the new-memory form before and after a validation error, and on the memory page and edit form | No violation; each error tied to its field | ⚙ Automated:<br>`tests/e2e/specs/accessibility.spec.ts` › new memory form, before and after a validation error<br>`tests/e2e/specs/accessibility.spec.ts` › memory page and edit form |
 | A11Y-03 | The delete dialog and the not-found page | 1. Run axe with the delete dialog open, and on the not-found page | No violation | ⚙ Automated:<br>`tests/e2e/specs/accessibility.spec.ts` › delete confirmation dialog<br>`tests/e2e/specs/accessibility.spec.ts` › not-found page |
-| A11Y-04 | The login page | 1. Run axe on the login page | No violation | ⚙ Automated:<br>`tests/e2e/specs/auth.spec.ts` › the login page is accessible |
+| A11Y-04 | The login page | 1. Run axe on the login page | No violation | ⚙ Automated:<br>`tests/e2e/specs/accessibility.spec.ts` › login page |
 | A11Y-05 | Keyboard: the skip link and the dialog | 1. Tab to the skip link and use it; open the delete dialog and press Escape | Focus moves to the main content; Escape closes the dialog | ⚙ Automated:<br>`tests/e2e/specs/memories.spec.ts` › deletes only after confirmation, and Escape cancels<br>`tests/e2e/specs/memories.spec.ts` › the skip link moves focus to the main content |
 | A11Y-06 | A screen reader walkthrough | 1. With VoiceOver or NVDA: sign in, filter, create a memory with an error, edit it, delete it | Every control has a name; errors are announced; the reading order follows the page | ✋ Manual:<br>axe checks the markup, not what a screen reader announces or how reading flows: that takes a person |
-| A11Y-07 | Reflow at 320 pixels | 1. Open every page 320 px wide | No horizontal scrolling; axe still clean | 🔧 To automate:<br>A Playwright project with a 320 px viewport that runs the accessibility spec and checks the page width |
+| A11Y-07 | Reflow at 320 pixels | 1. Open every page and state 320 px wide (the accessibility spec in the reflow project) | No horizontal scrolling; axe still clean | ⚙ Automated:<br>`tests/e2e/playwright.config.ts` › name: 'reflow'<br>`tests/e2e/fixtures.ts` › function horizontalOverflow |
 
 ### Visual · Playwright screenshots
 

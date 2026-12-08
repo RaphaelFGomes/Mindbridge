@@ -76,7 +76,43 @@ export function memoryIdFrom(page: Page): string {
   return id;
 }
 
-/** Fails with one line per WCAG 2.2 A/AA violation, naming the offending elements. */
+/**
+ * What makes the page scroll sideways: text first (a long word overflows without
+ * any box sticking out), then the innermost boxes. Empty when the page fits.
+ */
+function horizontalOverflow(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const limit = document.documentElement.clientWidth;
+    const pageWidth = document.documentElement.scrollWidth;
+    if (pageWidth <= limit) return [];
+    const found: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = texts.nextNode(); node && found.length < 5; node = texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const right = Math.round(range.getBoundingClientRect().right);
+      const text = node.textContent?.trim() ?? '';
+      if (right > limit && text !== '')
+        found.push(
+          `"${text.slice(0, 50)}" in <${node.parentElement?.localName ?? '?'}> to ${right} px`,
+        );
+    }
+    const wide = [...document.body.querySelectorAll('*')].filter(
+      (element) => element.getBoundingClientRect().right > limit + 1,
+    );
+    for (const element of wide.filter((box) => !wide.some((o) => o !== box && box.contains(o))))
+      found.push(
+        `<${element.localName}> to ${Math.round(element.getBoundingClientRect().right)} px`,
+      );
+    return found.length > 0 ? found.slice(0, 8) : [`the page is ${pageWidth} px wide`];
+  });
+}
+
+/**
+ * Fails with one line per WCAG 2.2 A/AA violation, naming the offending elements,
+ * and when the page scrolls sideways (WCAG 1.4.10 reflow: the reflow project
+ * runs the accessibility spec 320 px wide).
+ */
 export async function expectAccessible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -88,6 +124,8 @@ export async function expectAccessible(page: Page): Promise<void> {
         .join(', ')}`,
   );
   expect(report, `accessibility violations on ${page.url()}`).toEqual([]);
+  const width = page.viewportSize()?.width ?? 0;
+  expect(await horizontalOverflow(page), `sideways scrolling ${width} px wide`).toEqual([]);
 }
 
 export { expect } from '@playwright/test';

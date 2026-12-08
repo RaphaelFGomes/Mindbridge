@@ -54,6 +54,33 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], storageState: sessionFile },
     },
+    // The user flows in Firefox and Safari's engine (E2E-14). Accessibility, CSP and
+    // screenshots stay on Chromium: they check the app, not the engine. The session
+    // signed in on Chromium is just a cookie, valid in any browser.
+    {
+      name: 'firefox',
+      testMatch: /(memories|auth)\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Firefox'], storageState: sessionFile },
+    },
+    {
+      name: 'webkit',
+      testMatch: /(memories|auth)\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Safari'], storageState: sessionFile },
+    },
+    // WCAG 1.4.10 reflow (A11Y-07): every page 320 px wide, the width of a 1280 px
+    // window zoomed to 400%, with no sideways scrolling (checked by expectAccessible).
+    {
+      name: 'reflow',
+      testMatch: /accessibility\.spec\.ts/,
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 320, height: 640 },
+        storageState: sessionFile,
+      },
+    },
     {
       name: 'visual-desktop',
       testMatch: /visual\.spec\.ts/,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { expect, expectAccessible, runKey, test } from '../fixtures.js';
+import { expect, runKey, test } from '../fixtures.js';
 import { createKey, revokeKey } from '../support/keys.js';
 
 const signIn = async (page: Page, key: string) => {
@@ -9,10 +9,8 @@ const signIn = async (page: Page, key: string) => {
 };
 
 test.describe('Signing in', () => {
-  test('the login page is accessible', { tag: '@A11Y-04' }, async ({ page }) => {
-    await page.goto('/login');
-    await expectAccessible(page);
-  });
+  // Signed out in every project, including firefox and webkit, which start signed in.
+  test.use({ storageState: { cookies: [], origins: [] } });
 
   test(
     'redirects to the login page with a typed body (ZAP 10019)',

@@ -57,8 +57,8 @@ GitHub description:
 | Integration   | Testcontainers (real Postgres, no DB mocks)             |
 | API           | Playwright `request` + Schemathesis (OpenAPI-driven)    |
 | Contract      | Pact (CLI, MCP and web ↔ API)                           |
-| E2E + visual  | Playwright                                              |
-| Accessibility | axe-core inside Playwright                              |
+| E2E + visual  | Playwright (flows in Chromium, Firefox and WebKit)      |
+| Accessibility | axe-core inside Playwright; reflow at 320 px            |
 | Performance   | k6 (load, stress, soak) with thresholds that fail CI    |
 | Security      | CodeQL, Semgrep, gitleaks, Trivy, OWASP ZAP baseline    |
 | Mutation      | Stryker                                                 |
@@ -753,6 +753,15 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   through light-my-request; `MINDBRIDGE_API_KEY=" "` keeps
   `apps/web/.env.local` out. The MP4s are not committed (`dist/`): the README
   plays them from GitHub uploads (user-attachments).
+- 2026-12-07: E2E-14 and A11Y-07 automated (134 automated, 1 to automate:
+  PERF-06). `firefox` and `webkit` projects run the user flows (memories and
+  sign-in specs) on the session the Chromium setup saved; the Secure cookie
+  works on http://127.0.0.1 in all three engines (Playwright #43115).
+  `expectAccessible` also fails on sideways scrolling, naming the text or box
+  that overflows (a long word overflows with no box sticking out: checking boxes
+  alone missed it), and the `reflow` project runs the accessibility spec 320 px
+  wide; the login page moved there from auth.spec.ts, signed out. The pages
+  already reflow (checked before: every page at 320 px, E2E-length names).
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

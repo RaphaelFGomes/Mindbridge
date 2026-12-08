@@ -318,9 +318,11 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ▸ Open every page, the login page included; collect headers and CSP violation reports
   - ✓ The hardening headers on every page; no CSP violation
 - `E2E-14` The same flows in Firefox and Safari's engine
-  - ▸ Run the E2E suite in Firefox and WebKit
+  - ▸ Run the user flows (the memories and sign-in specs) in Firefox and WebKit
   - ✓ The same results as in Chromium
-  - 🔧 Add Firefox and WebKit projects to tests/e2e/playwright.config.ts for the functional specs; screenshots stay on Chromium
+  - ⚙ tests/e2e/playwright.config.ts › name: 'firefox'
+  - ⚙ tests/e2e/playwright.config.ts › name: 'webkit'
+  - ⚙ .github/workflows/ci.yml › playwright install --with-deps chromium firefox webkit
 
 ### Real assistants · by hand
 
@@ -369,9 +371,10 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ✓ Every control has a name; errors are announced; the reading order follows the page
   - ✋ axe checks the markup, not what a screen reader announces or how reading flows: that takes a person
 - `A11Y-07` Reflow at 320 pixels
-  - ▸ Open every page 320 px wide
+  - ▸ Open every page and state 320 px wide (the accessibility spec in the reflow project)
   - ✓ No horizontal scrolling; axe still clean
-  - 🔧 A Playwright project with a 320 px viewport that runs the accessibility spec and checks the page width
+  - ⚙ tests/e2e/playwright.config.ts › name: 'reflow'
+  - ⚙ tests/e2e/fixtures.ts › function horizontalOverflow
 
 ### Visual · Playwright screenshots
 

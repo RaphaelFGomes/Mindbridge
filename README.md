@@ -277,9 +277,9 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | Integration   | Vitest + Testcontainers (real Postgres, no DB mocks)                                             | ✅     |
 | API           | Playwright `request` + Schemathesis (OpenAPI-driven)                                             | ✅     |
 | Contract      | Pact: CLI, MCP and web record what their code asks of the API; the real API verifies it          | ✅     |
-| E2E           | Playwright: user flows, security checks, no-JavaScript fallbacks                                 | ✅     |
+| E2E           | Playwright: user flows in Chromium, Firefox and WebKit, security checks, no-JavaScript fallbacks | ✅     |
 | Visual        | Playwright screenshots (desktop + mobile), browser in the official container                     | ✅     |
-| Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks                                  | ✅     |
+| Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks, reflow at 320 px                | ✅     |
 | Performance   | k6: smoke on every push; load, stress and soak daily; latency and error thresholds fail the run  | ✅     |
 | Security      | CodeQL, Semgrep, gitleaks, Trivy → Security tab; OWASP ZAP (web + API) against running servers   | ✅     |
 | Mutation      | Stryker on every push: 100% mutation score on every package (unit tests)                         | ✅     |
@@ -287,8 +287,8 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
 The test cases: 144, each with its steps, its expected result and the
-automated tests or CI job that run it (132), or why it is manual (9) or how it
-will be automated (3). Read them as tables in
+automated tests or CI job that run it (134), or why it is manual (9) or how it
+will be automated (1). Read them as tables in
 [docs/test-cases.md](docs/test-cases.md), import
 [docs/test-cases.csv](docs/test-cases.csv) into a test management tool, or browse
 them as a mind map: [docs/test-map.html](docs/test-map.html) in a browser
@@ -314,7 +314,7 @@ pnpm test:coverage      # unit + integration with coverage (needs Docker)
 pnpm test:mutation      # Stryker: do the tests catch injected bugs? (about 3 minutes)
 pnpm --filter @mindbridge/performance smoke   # k6, 30 s against the running API (needs k6 + MINDBRIDGE_API_KEY)
 pnpm db:up && pnpm test:api   # black-box API tests against the built server
-pnpm db:up && pnpm test:e2e   # browser E2E + axe (first: pnpm --filter @mindbridge/e2e exec playwright install chromium)
+pnpm db:up && pnpm test:e2e   # browser E2E + axe (first: pnpm --filter @mindbridge/e2e exec playwright install chromium firefox webkit)
 pnpm visual:browser && pnpm test:visual   # screenshots; add -- --update-snapshots after an intended UI change
 pnpm lint && pnpm typecheck && pnpm format:check
 ```

@@ -347,8 +347,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install Chromium
-        run: pnpm --filter @mindbridge/e2e exec playwright install --with-deps chromium
+      - name: Install the browsers (Chromium, Firefox, WebKit)
+        run: pnpm --filter @mindbridge/e2e exec playwright install --with-deps chromium firefox webkit
       # Builds the API and the web app, starts both on dedicated ports, signs in through the UI.
       - run: pnpm test:e2e
       # Same container image as local runs, so screenshots match the committed baselines.
