@@ -44,6 +44,21 @@ export function fakeApi(initial: Memory[] = []) {
     errors?: { path: string; message: string }[],
   ) => json(status, { type: 'about:blank', title: 'Error', status, code, detail, errors });
 
+  /** One page of what a listing or the index covers: scoping, type filter, paging. */
+  function page(query: URLSearchParams, defaultLimit: number) {
+    const project = query.get('project');
+    const includeGlobal = query.get('includeGlobal') !== 'false';
+    const type = query.get('type');
+    const limit = Number(query.get('limit') ?? defaultLimit);
+    const offset = Number(query.get('offset') ?? 0);
+    const visible = memories.filter(
+      (m) =>
+        (project === null || m.project === project || (includeGlobal && m.project === null)) &&
+        (type === null || m.type === type),
+    );
+    return { items: visible.slice(offset, offset + limit), total: visible.length, limit, offset };
+  }
+
   async function fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     requests.push(`${request.method} ${url.pathname}${url.search}`);
@@ -77,22 +92,15 @@ export function fakeApi(initial: Memory[] = []) {
         memories.push(created);
         return json(201, created);
       }
-      const query = url.searchParams;
-      const project = query.get('project');
-      const includeGlobal = query.get('includeGlobal') !== 'false';
-      const type = query.get('type');
-      const limit = Number(query.get('limit') ?? 20);
-      const offset = Number(query.get('offset') ?? 0);
-      const visible = memories.filter(
-        (m) =>
-          (project === null || m.project === project || (includeGlobal && m.project === null)) &&
-          (type === null || m.type === type),
-      );
+      return json(200, page(url.searchParams, 20));
+    }
+
+    // The index: the same memories as a listing, without their content.
+    if (url.pathname === '/v1/memories/index' && request.method === 'GET') {
+      const { items, ...rest } = page(url.searchParams, 1000);
       return json(200, {
-        items: visible.slice(offset, offset + limit),
-        total: visible.length,
-        limit,
-        offset,
+        items: items.map(({ content: _content, createdAt: _createdAt, ...summary }) => summary),
+        ...rest,
       });
     }
 

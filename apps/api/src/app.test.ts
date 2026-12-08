@@ -55,7 +55,12 @@ describe('app (no database)', () => {
       const spec = response.json<{ openapi: string; paths: Record<string, object> }>();
       expect(spec.openapi).toBe('3.1.0');
       expect(Object.keys(spec.paths)).toEqual(
-        expect.arrayContaining(['/health', '/v1/memories', '/v1/memories/{id}']),
+        expect.arrayContaining([
+          '/health',
+          '/v1/memories',
+          '/v1/memories/index',
+          '/v1/memories/{id}',
+        ]),
       );
       expect(spec.paths).not.toHaveProperty('/openapi.json');
     },
@@ -139,6 +144,9 @@ describe('app (no database)', () => {
   it.each([
     ['PUT', '/v1/memories', 'GET, POST'],
     ['POST', '/v1/memories/6f1c1f0e-2b8e-4d55-9a5e-0f4f3c2b1a00', 'DELETE, GET, PATCH'],
+    // A fixed path next to /{id}: its own 405, not the id route's 400.
+    ['PATCH', '/v1/memories/index', 'GET'],
+    ['DELETE', '/v1/memories/index', 'GET'],
     ['OPTIONS', '/v1/memories', 'GET, POST'],
     ['HEAD', '/health', 'GET'],
     ['TRACE', '/health', 'GET'],

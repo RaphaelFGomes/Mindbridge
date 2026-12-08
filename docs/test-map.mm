@@ -40,7 +40,7 @@
           </node>
           <node TEXT="U-API-08 &#x2699; Memory input is validated" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; a non-UUID id refused before querying; every message in plain words</p><p>Steps: Validate names, project keys, text fields, patches, list queries and ids</p><p>Automated by: apps/api/src/app.test.ts &#x203a; rejects a non-UUID id before querying ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; memoryNameSchema (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; projectKeySchema (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; createMemoryBodySchema text fields (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; updateMemoryBodySchema (3 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; listMemoriesQuerySchema (3 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; toMemoryDto (1 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; validation messages (1 tests) ; apps/api/src/shared/slug.test.ts &#x203a; slugSchema (2 tests)</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; index pages of up to 1,000; a summary without content; a non-UUID id refused before querying; every message in plain words</p><p>Steps: Validate names, project keys, text fields, patches, list and index queries, ids; serialize memories and summaries</p><p>Automated by: apps/api/src/app.test.ts &#x203a; rejects a non-UUID id before querying ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; memoryNameSchema (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; projectKeySchema (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; createMemoryBodySchema text fields (2 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; updateMemoryBodySchema (3 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; listMemoriesQuerySchema (3 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; the memory index (4 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; toMemoryDto (1 tests) ; apps/api/src/modules/memories/memory.schemas.test.ts &#x203a; validation messages (1 tests) ; apps/api/src/shared/slug.test.ts &#x203a; slugSchema (2 tests)</p></body></html></richcontent>
           </node>
           <node TEXT="U-API-09 &#x2699; The configuration is validated at start-up" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -63,7 +63,7 @@
           </node>
           <node TEXT="U-MCP-03 &#x2699; memory_index lists this project's and the global memories" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: One line per memory, this project first, then global; every page followed; outside a project, global only, with a hint</p><p>Steps: Call memory_index in a project, across several pages, and outside any project</p><p>Automated by: apps/mcp/src/format.test.ts &#x203a; renderIndex (4 tests) ; apps/mcp/src/server.test.ts &#x203a; lists the project plus global memories, authenticated with the API key ; apps/mcp/src/server.test.ts &#x203a; follows pagination to the end ; apps/mcp/src/server.test.ts &#x203a; shows only global memories when no project is detected</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Read from the index (summaries, pages of 1,000), never the full listing; one line per memory, this project first, then global; every page followed; outside a project, global only, with a hint</p><p>Steps: Call memory_index in a project, across several pages, and outside any project</p><p>Automated by: apps/mcp/src/format.test.ts &#x203a; renderIndex (4 tests) ; apps/mcp/src/server.test.ts &#x203a; lists the project plus global memories, authenticated with the API key ; apps/mcp/src/server.test.ts &#x203a; follows pagination to the end ; apps/mcp/src/server.test.ts &#x203a; shows only global memories when no project is detected</p></body></html></richcontent>
           </node>
           <node TEXT="U-MCP-04 &#x2699; save_memory puts a fact in the right scope" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -138,7 +138,7 @@
           </node>
           <node TEXT="U-CLI-02 &#x2699; index lists this project's memories, then the global ones" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: This project first, then global; an empty section says so; outside a project, global only, with a hint on stderr</p><p>Steps: Run index in and outside a project, with --type and --json</p><p>Automated by: apps/cli/src/main.test.ts &#x203a; lists this project's memories, then the global ones ; apps/cli/src/main.test.ts &#x203a; filters by type and prints JSON ; apps/cli/src/main.test.ts &#x203a; says so when a section is empty ; apps/cli/src/main.test.ts &#x203a; shows only global memories outside a project, with a hint on stderr ; apps/cli/src/main.test.ts &#x203a; filters global memories by type outside a project</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Read from the index (summaries, no content); this project first, then global; an empty section says so; outside a project, global only, with a hint on stderr</p><p>Steps: Run index in and outside a project, with --type and --json</p><p>Automated by: apps/cli/src/main.test.ts &#x203a; lists this project's memories, then the global ones ; apps/cli/src/main.test.ts &#x203a; filters by type and prints JSON ; apps/cli/src/main.test.ts &#x203a; says so when a section is empty ; apps/cli/src/main.test.ts &#x203a; shows only global memories outside a project, with a hint on stderr ; apps/cli/src/main.test.ts &#x203a; filters global memories by type outside a project</p></body></html></richcontent>
           </node>
           <node TEXT="U-CLI-03 &#x2699; The project comes from the flag, the environment or git" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -204,7 +204,7 @@
           <edge COLOR="#2563eb" WIDTH="1"/>
           <node TEXT="U-PKG-01 &#x2699; API client: requests and pagination" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
-            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The key as a bearer token; one page with its total, or every page with listAll; create, update and delete sent as specified</p><p>Steps: Call every operation of the client against a fake API</p><p>Automated by: packages/api-client/src/client.test.ts &#x203a; createApiClient (4 tests)</p></body></html></richcontent>
+            <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The key as a bearer token; one page with its total, or every page with listAll; the index, a page or every page (1,000 at a time); create, update and delete sent as specified</p><p>Steps: Call every operation of the client against a fake API</p><p>Automated by: packages/api-client/src/client.test.ts &#x203a; createApiClient (4 tests) ; packages/api-client/src/client.test.ts &#x203a; the memory index (3 tests)</p></body></html></richcontent>
           </node>
           <node TEXT="U-PKG-02 &#x2699; API client: errors" COLOR="#2563eb">
             <edge COLOR="#2563eb" WIDTH="1"/>
@@ -263,6 +263,10 @@
           <edge COLOR="#2563eb" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The second run is a no-op, and the data survives</p><p>Steps: Apply the migrations on a database with data, then again</p><p>Automated by: apps/api/test/integration/migrations.test.ts &#x203a; database migrations (1 tests)</p></body></html></richcontent>
         </node>
+        <node TEXT="INT-10 &#x2699; The memory index: summaries, without content" COLOR="#2563eb">
+          <edge COLOR="#2563eb" WIDTH="1"/>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: The listing's memories in its order, without content or creation date; the same filters; pages of up to 1,000; invalid queries 400</p><p>Steps: Read /v1/memories/index unfiltered, by project with and without globals, by type, page by page, with invalid queries</p><p>Automated by: apps/api/test/integration/memories.test.ts &#x203a; GET /v1/memories/index (4 tests)</p></body></html></richcontent>
+        </node>
       </node>
       <node TEXT="API black box &#xb7; Playwright + Schemathesis" COLOR="#2563eb" FOLDED="true">
         <edge COLOR="#2563eb" WIDTH="2"/>
@@ -285,7 +289,7 @@
         </node>
         <node TEXT="BB-05 &#x2699; Scoping: no leaks between projects" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: A project never sees another's memories; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages</p><p>Steps: Create memories in two projects and globally; list from each project, by type, page by page</p><p>Automated by: tests/api/specs/memories.scoping.spec.ts &#x203a; project memories do not leak into other projects ; tests/api/specs/memories.scoping.spec.ts &#x203a; global memories are visible from every project unless excluded ; tests/api/specs/memories.scoping.spec.ts &#x203a; the same name can be reused in another scope ; tests/api/specs/memories.scoping.spec.ts &#x203a; lists can be filtered by type ; tests/api/specs/memories.scoping.spec.ts &#x203a; pagination is stable, ordered by name and reports the full total</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: A project never sees another's memories, in a listing or the index; the index has no content; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages</p><p>Steps: Create memories in two projects and globally; list and read the index from each project, by type, page by page</p><p>Automated by: tests/api/specs/memories.scoping.spec.ts &#x203a; project memories do not leak into other projects ; tests/api/specs/memories.scoping.spec.ts &#x203a; the index sees what the listing sees, without the content ; tests/api/specs/memories.scoping.spec.ts &#x203a; global memories are visible from every project unless excluded ; tests/api/specs/memories.scoping.spec.ts &#x203a; the same name can be reused in another scope ; tests/api/specs/memories.scoping.spec.ts &#x203a; lists can be filtered by type ; tests/api/specs/memories.scoping.spec.ts &#x203a; pagination is stable, ordered by name and reports the full total</p></body></html></richcontent>
         </node>
         <node TEXT="BB-06 &#x2699; Concurrency: one winner per name" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
@@ -313,7 +317,7 @@
         <font NAME="SansSerif" SIZE="13" BOLD="true"/>
         <node TEXT="CT-01 &#x2699; The CLI's contract with the API" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: 7 interactions: list, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them</p><p>Steps: Run the CLI's real commands against Pact's mock server; record the contract</p><p>Automated by: apps/cli/src/main.pact.ts &#x203a; mindbridge-cli &#x2192; mindbridge-api (7 tests)</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: 7 interactions: the index, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them</p><p>Steps: Run the CLI's real commands against Pact's mock server; record the contract</p><p>Automated by: apps/cli/src/main.pact.ts &#x203a; mindbridge-cli &#x2192; mindbridge-api (7 tests)</p></body></html></richcontent>
         </node>
         <node TEXT="CT-02 &#x2699; The MCP server's contract with the API" COLOR="#2563eb">
           <edge COLOR="#2563eb" WIDTH="1"/>

@@ -21,6 +21,16 @@ export interface MemoryList {
   offset: number;
 }
 
+/** How the index lists a memory: no content, no creation date. */
+export type MemorySummary = Omit<Memory, 'content' | 'createdAt'>;
+
+export interface MemoryIndex {
+  items: MemorySummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface NewMemory {
   project?: string | null;
   type: MemoryType;
@@ -72,6 +82,13 @@ export class MemoriesClient {
     const response = await this.list(params);
     expect(response.status(), await response.text()).toBe(200);
     return (await response.json()) as MemoryList;
+  }
+
+  async indexOk(params: Query = {}): Promise<MemoryIndex> {
+    const response = await this.request.get('/v1/memories/index', { params });
+    await this.contract.verify(response, 'get', '/v1/memories/index');
+    expect(response.status(), await response.text()).toBe(200);
+    return (await response.json()) as MemoryIndex;
   }
 
   /** Follows pagination to the end. Use when other tests may add global memories concurrently. */

@@ -355,7 +355,7 @@ describe('MCP over HTTP', { tags: ['U-MCP-17'] }, () => {
 
     const index = await client.callTool({ name: 'memory_index', arguments: {} });
     expect(index.structuredContent).toEqual({ project: null, memories: [] });
-    expect(requests).toEqual([`GET /v1/memories Bearer ${SERVICE_KEY}`]);
+    expect(requests).toEqual([`GET /v1/memories/index Bearer ${SERVICE_KEY}`]);
     await client.close();
   });
 

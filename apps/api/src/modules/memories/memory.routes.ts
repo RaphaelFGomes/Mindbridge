@@ -7,9 +7,12 @@ import {
   createMemoryBodySchema,
   listMemoriesQuerySchema,
   memoryIdParamsSchema,
+  memoryIndexQuerySchema,
+  memoryIndexSchema,
   memoryListSchema,
   memorySchema,
   toMemoryDto,
+  toMemorySummaryDto,
   updateMemoryBodySchema,
 } from './memory.schemas.js';
 
@@ -81,6 +84,31 @@ export const memoryRoutes: FastifyPluginCallbackZod<MemoryRoutesOptions> = (
       const { items, total } = await repository.list(request.query);
       return {
         items: items.map(toMemoryDto),
+        total,
+        limit: request.query.limit,
+        offset: request.query.offset,
+      };
+    },
+  );
+
+  // A fixed path: it takes precedence over /memories/:id.
+  app.get(
+    '/memories/index',
+    {
+      schema: {
+        tags,
+        security,
+        summary: 'The memory index',
+        description:
+          'The memories a listing returns, without their content: what an assistant reads first to decide which ones to open. Same filters as `GET /v1/memories`, in pages of up to 1,000.',
+        querystring: memoryIndexQuerySchema,
+        response: { 200: memoryIndexSchema, 400: invalid, 401: unauthenticated },
+      },
+    },
+    async (request) => {
+      const { items, total } = await repository.index(request.query);
+      return {
+        items: items.map(toMemorySummaryDto),
         total,
         limit: request.query.limit,
         offset: request.query.offset,

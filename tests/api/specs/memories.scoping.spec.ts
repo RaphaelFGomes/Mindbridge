@@ -18,6 +18,20 @@ test.describe('Memory scoping', () => {
   );
 
   test(
+    'the index sees what the listing sees, without the content',
+    { tag: '@BB-05' },
+    async ({ memories, memory, project }) => {
+      const mine = await memories.createOk(memory());
+      await memories.createOk(memory({ project: `github.com/api-tests/${randomUUID()}` }));
+
+      const index = await memories.indexOk({ project, includeGlobal: false });
+      const { content: _content, createdAt: _createdAt, ...summary } = mine;
+      expect(index).toMatchObject({ total: 1, limit: 1000, offset: 0 });
+      expect(index.items).toEqual([summary]);
+    },
+  );
+
+  test(
     'global memories are visible from every project unless excluded',
     { tag: '@BB-05' },
     async ({ memories, memory, project }) => {

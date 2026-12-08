@@ -76,13 +76,11 @@ GitHub description:
 5. Browser extension for ChatGPT web / Claude.ai (later phase).
 6. Record which API key (i.e. which assistant) created or last changed each
    memory — the auth layer already knows `request.apiKey`.
-7. A lighter listing for the index (names and descriptions, no content): the
-   MCP `memory_index` and `mindbridge index` download every memory in full.
-   The first stress run moved 10.5 KB per request and saturated at about
-   820 req/s; serializing full lists is the likely bottleneck (profile first).
-   PERF-06 measures it: with 2,000 memories, one `memory_index` call is 20 API
-   pages and about 600 KB (the text index, then the same list structured), 122 ms
-   alone, p95 426 ms at 10 calls/s (first run, 2026-12-08).
+7. ✅ Done 2026-12-08: a lighter listing for the index. `GET /v1/memories/index`
+   lists the same memories without content, in pages of up to 1,000; the MCP
+   `memory_index` and `mindbridge index` read it. PERF-06 had measured the
+   cost: with 2,000 memories, one call read 20 pages of full memories (about
+   1.2 MB of contents), 122 ms alone, p95 426 ms at 10 calls/s.
 
 ## Roadmap
 
@@ -794,6 +792,20 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   slower runner: now p95 1 s and p99 1.5 s, about 2x as for stress. Each call
   costs 122 ms even alone and moves about 600 KB: backlog item 7 is where the
   time goes, and would let the budget tighten again.
+- 2026-12-08: backlog item 7. `GET /v1/memories/index` lists what
+  `GET /v1/memories` lists, without content or creation date, in pages of up to
+  1,000 (API 0.2.0; client 0.4.0 with `index` and `indexAll`). `memory_index`
+  (MCP 0.6.0) and `mindbridge index` (CLI 0.2.0, which needs API 0.2.0;
+  `index --json` prints summaries) read it; the handoff card, export and get by
+  name keep the full listing, since they print contents. With 2,000 memories, a
+  call goes from 20 API requests of full memories to 2 of summaries. A
+  correction to the entry above: the ~600 KB k6 counted per call is the MCP's
+  own answer (the text index, then the same list structured), never contents;
+  the contents (about 1.2 MB) were what the MCP read from the API. Tests: INT-10
+  (new case), U-API-08, U-PKG-01, U-MCP-03, U-CLI-02, BB-05, CT-01 and CT-02;
+  the k6 workload's index read uses the endpoint too. Stryker can't run in the
+  sandbox (it listens on a port): the new code's mutants were checked by hand
+  (Zod's `pick` drops a key whose mask is false), and CI runs it.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

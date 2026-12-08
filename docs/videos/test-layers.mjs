@@ -92,14 +92,14 @@ export default {
     <div class="view"><img src="map/layers.png" alt="" /></div>
   </div>
   <div class="col grow">
-    <div class="card blue" data-step="1"><span class="big">144</span><p>test cases, each with its steps and expected result</p></div>
-    <div class="card green" data-step="1"><span class="big">485</span><p>automated tests, each tagged with its case</p></div>
-    <div class="card orange" data-step="2"><p><b>135</b> automated<br /><b>9</b> manual<br /><b>0</b> left to automate</p></div>
+    <div class="card blue" data-step="1"><span class="big">145</span><p>test cases, each with its steps and expected result</p></div>
+    <div class="card green" data-step="1"><span class="big">497</span><p>automated tests, each tagged with its case</p></div>
+    <div class="card orange" data-step="2"><p><b>136</b> automated<br /><b>9</b> manual<br /><b>0</b> left to automate</p></div>
   </div>
 </div>`,
       beats: [
         ['Here is the whole picture: sixteen layers, in five groups.'],
-        ['Together they hold 144 test cases and 485 automated tests.'],
+        ['Together they hold 145 test cases and 497 automated tests.'],
         [
           'Almost every case is automated.',
           'The manual ones are checks only a person can do, like trying a real assistant by hand.',
@@ -521,7 +521,7 @@ http_req_failed: [<span class="s">'rate==0'</span>],
 </div>`,
       beats: [
         [
-          'Finally, all of this is traceable. The 144 test cases live in one outline, each with its steps and its expected result.',
+          'Finally, all of this is traceable. The 145 test cases live in one outline, each with its steps and its expected result.',
         ],
         [
           'The outline generates tables, a spreadsheet for test management tools, and an interactive mind map.',

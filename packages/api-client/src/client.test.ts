@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createApiClient, MindbridgeApiError, type Memory } from './index.js';
+import { createApiClient, MindbridgeApiError, type Memory, type MemorySummary } from './index.js';
 
 const KEY = `mb_${'k'.repeat(43)}`;
 
@@ -88,6 +88,56 @@ describe('createApiClient', { tags: ['U-PKG-01'] }, () => {
 
     expect(fake.requests.map((r) => r.method)).toEqual(['POST', 'PATCH', 'DELETE']);
     expect(await fake.requests[1]?.json()).toEqual({ content: 'new' });
+  });
+});
+
+describe('the memory index', { tags: ['U-PKG-01'] }, () => {
+  const summary = (id: string): MemorySummary => {
+    const { content: _content, createdAt: _createdAt, ...rest } = memory(id);
+    return rest;
+  };
+
+  it('reads one page of summaries from /v1/memories/index', async () => {
+    const fake = fakeFetch(json(200, { items: [summary('a')], total: 7, limit: 5, offset: 5 }));
+
+    const page = await client(fake).index({
+      project: 'github.com/acme/widgets',
+      limit: 5,
+      offset: 5,
+    });
+
+    expect(page).toEqual({ items: [summary('a')], total: 7, limit: 5, offset: 5 });
+    const url = new URL(fake.requests[0]?.url ?? '');
+    expect(url.pathname).toBe('/v1/memories/index');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      project: 'github.com/acme/widgets',
+      limit: '5',
+      offset: '5',
+    });
+  });
+
+  it('follows the pages, 1,000 at a time, with indexAll', async () => {
+    const first = Array.from({ length: 1000 }, (_, i) => summary(`s${i}`));
+    const fake = fakeFetch(
+      json(200, { items: first, total: 1001, limit: 1000, offset: 0 }),
+      json(200, { items: [summary('s1000')], total: 1001, limit: 1000, offset: 1000 }),
+    );
+
+    const all = await client(fake).indexAll({ project: 'github.com/acme/widgets' });
+
+    expect(all).toHaveLength(1001);
+    expect(all.at(-1)).toEqual(summary('s1000'));
+    expect(fake.requests.map((r) => Object.fromEntries(new URL(r.url).searchParams))).toEqual([
+      { project: 'github.com/acme/widgets', limit: '1000', offset: '0' },
+      { project: 'github.com/acme/widgets', limit: '1000', offset: '1000' },
+    ]);
+  });
+
+  it('stops after a short first page', async () => {
+    const fake = fakeFetch(json(200, { items: [summary('a')], total: 1, limit: 1000, offset: 0 }));
+
+    expect(await client(fake).indexAll({})).toEqual([summary('a')]);
+    expect(fake.requests).toHaveLength(1);
   });
 });
 

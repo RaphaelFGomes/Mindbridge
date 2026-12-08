@@ -287,6 +287,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/memories/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The memory index
+         * @description The memories a listing returns, without their content: what an assistant reads first to decide which ones to open. Same filters as `GET /v1/memories`, in pages of up to 1,000.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only memories visible in this project */
+                    project?: string;
+                    /** @description With `project`, also return global memories */
+                    includeGlobal?: "true" | "false";
+                    /** @description user | feedback | project | reference */
+                    type?: "user" | "feedback" | "project" | "reference";
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                project: string | null;
+                                /**
+                                 * @description user | feedback | project | reference
+                                 * @enum {string}
+                                 */
+                                type: "user" | "feedback" | "project" | "reference";
+                                /** @description Unique slug within the memory scope */
+                                name: string;
+                                description: string;
+                                /** Format: date-time */
+                                updatedAt: string;
+                            }[];
+                            total: number;
+                            limit: number;
+                            offset: number;
+                        };
+                    };
+                };
+                /** @description The request is invalid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            code: string;
+                            detail?: string;
+                            /** @description Field-level validation errors */
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, malformed, unknown or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            code: string;
+                            detail?: string;
+                            /** @description Field-level validation errors */
+                            errors?: {
+                                path: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/memories/{id}": {
         parameters: {
             query?: never;

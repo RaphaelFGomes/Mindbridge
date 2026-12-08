@@ -53,8 +53,8 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ▸ Generate keys, hash them, parse bearer headers, validate key names
   - ✓ mb_ plus 43 characters, never repeated; only a SHA-256 hash and a 12-character prefix are kept; malformed bearer headers rejected
 - `U-API-08` Memory input is validated
-  - ▸ Validate names, project keys, text fields, patches, list queries and ids
-  - ✓ Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; a non-UUID id refused before querying; every message in plain words
+  - ▸ Validate names, project keys, text fields, patches, list and index queries, ids; serialize memories and summaries
+  - ✓ Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; index pages of up to 1,000; a summary without content; a non-UUID id refused before querying; every message in plain words
 - `U-API-09` The configuration is validated at start-up
   - ▸ Load the configuration with defaults, string values, and valid and look-alike database URLs
   - ✓ Defaults applied, PORT coerced; a look-alike URL scheme refused, with an error naming the variable
@@ -73,7 +73,7 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ✓ "Before your first answer", "lines are summaries", "check the index before saving"; the old filter ignored, the full index returned
 - `U-MCP-03` memory_index lists this project's and the global memories
   - ▸ Call memory_index in a project, across several pages, and outside any project
-  - ✓ One line per memory, this project first, then global; every page followed; outside a project, global only, with a hint
+  - ✓ Read from the index (summaries, pages of 1,000), never the full listing; one line per memory, this project first, then global; every page followed; outside a project, global only, with a hint
 - `U-MCP-04` save_memory puts a fact in the right scope
   - ▸ Save with the default scope and the global one, in and outside a project
   - ✓ This project by default, global when asked; a project memory outside a project refused without calling the API
@@ -130,7 +130,7 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ✓ Help works without a key, wrapped to the terminal; exit 0 success, 1 failure, 2 usage or configuration error
 - `U-CLI-02` index lists this project's memories, then the global ones
   - ▸ Run index in and outside a project, with --type and --json
-  - ✓ This project first, then global; an empty section says so; outside a project, global only, with a hint on stderr
+  - ✓ Read from the index (summaries, no content); this project first, then global; an empty section says so; outside a project, global only, with a hint on stderr
 - `U-CLI-03` The project comes from the flag, the environment or git
   - ▸ Run with --project, with MINDBRIDGE_PROJECT, and with only a git remote
   - ✓ --project wins over MINDBRIDGE_PROJECT, which wins over the git remote
@@ -181,7 +181,7 @@ Open [test-map.html](test-map.html) for the interactive map,
 
 - `U-PKG-01` API client: requests and pagination
   - ▸ Call every operation of the client against a fake API
-  - ✓ The key as a bearer token; one page with its total, or every page with listAll; create, update and delete sent as specified
+  - ✓ The key as a bearer token; one page with its total, or every page with listAll; the index, a page or every page (1,000 at a time); create, update and delete sent as specified
 - `U-PKG-02` API client: errors
   - ▸ Make the API answer problem details, a proxy page, an empty error, and be unreachable
   - ✓ Errors carry status, code, detail and field errors; a non-JSON error keeps its HTTP status; an unreachable API is reported with its URL
@@ -224,6 +224,9 @@ Open [test-map.html](test-map.html) for the interactive map,
 - `INT-09` Migrations re-run safely
   - ▸ Apply the migrations on a database with data, then again
   - ✓ The second run is a no-op, and the data survives
+- `INT-10` The memory index: summaries, without content
+  - ▸ Read /v1/memories/index unfiltered, by project with and without globals, by type, page by page, with invalid queries
+  - ✓ The listing's memories in its order, without content or creation date; the same filters; pages of up to 1,000; invalid queries 400
 
 ### API black box · Playwright + Schemathesis
 
@@ -241,8 +244,8 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ▸ Check health; create a memory, find it, update it, delete it
   - ✓ Health up with its database; the memory created, listed, updated, deleted, then 404
 - `BB-05` Scoping: no leaks between projects
-  - ▸ Create memories in two projects and globally; list from each project, by type, page by page
-  - ✓ A project never sees another's memories; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages
+  - ▸ Create memories in two projects and globally; list and read the index from each project, by type, page by page
+  - ✓ A project never sees another's memories, in a listing or the index; the index has no content; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages
 - `BB-06` Concurrency: one winner per name
   - ▸ Fire parallel creates, then parallel renames, onto one name
   - ✓ Exactly one succeeds; the others get 409
@@ -264,7 +267,7 @@ Open [test-map.html](test-map.html) for the interactive map,
 
 - `CT-01` The CLI's contract with the API
   - ▸ Run the CLI's real commands against Pact's mock server; record the contract
-  - ✓ 7 interactions: list, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them
+  - ✓ 7 interactions: the index, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them
 - `CT-02` The MCP server's contract with the API
   - ▸ Call the server's real tools through an MCP client against Pact's mock server
   - ✓ 8 interactions: the tools' requests, and the 404 and 409 the hints rely on

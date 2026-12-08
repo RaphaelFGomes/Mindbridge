@@ -51,12 +51,12 @@ export const stressThresholds = {
 /**
  * The MCP index with 2,000 memories under 20 users (PERF-06). Calibrated on the
  * first run (2026-12-08, GitHub-hosted runner): 2,318 calls, none failed, each
- * listing all 2,000; median 225 ms, p95 426 ms, p99 517 ms, 122 ms at best. A
- * call reads the 2,000 from the API 100 at a time (20 pages) and answers with
- * about 600 KB: every content travels, though the index shows none (backlog
- * item 7). The first budget, 20 reads at the load p95 of 25 ms each (p95 500 ms),
- * held with too little room to stay quiet on a slower runner. These give about
- * 2x, like the stress budgets: they fail when the index slows down or a call fails.
+ * listing all 2,000; median 225 ms, p95 426 ms, p99 517 ms, 122 ms at best. Then
+ * memory_index read every memory in full from the API, 100 at a time (20 pages,
+ * about 1.2 MB with the contents), to answer with about 600 KB of index (the
+ * text, then the same list structured). It now reads /v1/memories/index: two
+ * pages of summaries. About 2x, like the stress budgets: they fail when the
+ * index slows down or a call fails. To tighten once the new runs show the gain.
  */
 export const mcpIndexThresholds = {
   http_req_failed: ['rate==0'],

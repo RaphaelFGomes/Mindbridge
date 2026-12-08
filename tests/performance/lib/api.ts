@@ -48,6 +48,15 @@ export function listMemories(
   return expectStatus(response, name, 200) ? (response.json() as unknown as MemoryList) : null;
 }
 
+/** The memory index, as memory_index and `mindbridge index` read it: summaries, no content. */
+export function readIndex(values: Record<string, string | number>): void {
+  const response = http.get(
+    `${API_URL}/v1/memories/index?${query(values)}`,
+    params('read', 'index'),
+  );
+  expectStatus(response, 'index', 200);
+}
+
 export function getMemory(id: string): void {
   expectStatus(http.get(`${API_URL}/v1/memories/${id}`, params('read', 'get')), 'get', 200);
 }

@@ -3,10 +3,13 @@ export {
   MindbridgeApiError,
   type ApiClient,
   type ApiClientOptions,
+  type IndexQuery,
   type ListQuery,
   type Memory,
+  type MemoryIndex,
   type MemoryList,
   type MemoryPatch,
+  type MemorySummary,
   type MemoryType,
   type NewMemory,
 } from './client.js';

@@ -49,6 +49,9 @@ function memory(fields: { name: string; description: string; type?: string; cont
 
 const prefersPnpm = memory({ name: 'prefers-pnpm', description: 'Use pnpm, never npm' });
 
+/** How the index lists a memory: no content (nor creation date) is asked for. */
+const { content: _content, createdAt: _createdAt, ...prefersPnpmSummary } = prefersPnpm;
+
 const pact = new PactV3({
   consumer: 'mindbridge-mcp',
   provider: 'mindbridge-api',
@@ -80,23 +83,23 @@ beforeAll(() => {
 });
 
 describe('mindbridge-mcp → mindbridge-api', { tags: ['CT-02'] }, () => {
-  it("memory_index: the project's memories and the global ones", async () => {
+  it("memory_index: the project's memories and the global ones, without content", async () => {
     pact.addInteraction({
       states: [ONE_MEMORY],
-      uponReceiving: 'a request for the memories of a project and the global ones',
+      uponReceiving: 'a request for the index of a project and the global memories',
       withRequest: {
         method: 'GET',
-        path: '/v1/memories',
-        query: { project: PROJECT, includeGlobal: 'true', limit: '100', offset: '0' },
+        path: '/v1/memories/index',
+        query: { project: PROJECT, includeGlobal: 'true', limit: '1000', offset: '0' },
         headers: authorized,
       },
       willRespondWith: {
         status: 200,
         headers: json,
         body: {
-          items: eachLike(prefersPnpm),
+          items: eachLike(prefersPnpmSummary),
           total: integer(1),
-          limit: integer(100),
+          limit: integer(1000),
           offset: integer(0),
         },
       },

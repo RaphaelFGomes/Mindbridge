@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   createMemoryBodySchema,
   listMemoriesQuerySchema,
+  memoryIndexQuerySchema,
+  memoryIndexSchema,
   memoryNameSchema,
   projectKeySchema,
   toMemoryDto,
+  toMemorySummaryDto,
   updateMemoryBodySchema,
 } from './memory.schemas.js';
 
@@ -115,6 +118,67 @@ describe('listMemoriesQuerySchema', { tags: ['U-API-08'] }, () => {
     { limit: '1.5' },
   ])('rejects %j', (query) => {
     expect(listMemoriesQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('the memory index', { tags: ['U-API-08'] }, () => {
+  const updatedAt = new Date('2026-01-02T03:04:05.678Z');
+  const summary = {
+    id: '6f1c1f0e-2b8e-4d55-9a5e-0f4f3c2b1a00',
+    project: 'github.com/acme/widgets',
+    type: 'feedback' as const,
+    name: 'prefers-pnpm',
+    description: 'Use pnpm, never npm',
+    updatedAt,
+  };
+
+  it('takes the listing filters, in pages of 1,000 by default', () => {
+    expect(memoryIndexQuerySchema.parse({ project: 'github.com/acme/widgets' })).toEqual({
+      project: 'github.com/acme/widgets',
+      includeGlobal: true,
+      limit: 1000,
+      offset: 0,
+    });
+    expect(memoryIndexQuerySchema.parse({ limit: '1000', type: 'user' })).toMatchObject({
+      limit: 1000,
+      type: 'user',
+    });
+  });
+
+  it.each([{ limit: '0' }, { limit: '1001' }, { offset: '-1' }, { includeGlobal: 'maybe' }])(
+    'rejects %j',
+    (query) => {
+      expect(memoryIndexQuerySchema.safeParse(query).success).toBe(false);
+    },
+  );
+
+  it('serializes a summary: its fields, and the update time as ISO 8601', () => {
+    expect(toMemorySummaryDto(summary)).toEqual({
+      ...summary,
+      updatedAt: '2026-01-02T03:04:05.678Z',
+    });
+  });
+
+  it('lists summaries: a memory without its content and creation date', () => {
+    const memory = {
+      ...toMemorySummaryDto(summary),
+      content: 'The team standardized on pnpm.',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const [item] = memoryIndexSchema.parse({
+      items: [memory],
+      total: 1,
+      limit: 1000,
+      offset: 0,
+    }).items;
+    expect(Object.keys(item ?? {}).sort()).toEqual([
+      'description',
+      'id',
+      'name',
+      'project',
+      'type',
+      'updatedAt',
+    ]);
   });
 });
 

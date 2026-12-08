@@ -11,7 +11,8 @@ connect to Mindbridge.
 ## Requirements
 
 - Node.js 22.12 or newer.
-- A running Mindbridge API and an API key for it. The API is self-hosted for
+- A running Mindbridge API, 0.2.0 or newer (`mindbridge index` reads its
+  `/v1/memories/index`), and an API key for it. The API is self-hosted for
   now: see [Getting started](https://github.com/RaphaelFGomes/Mindbridge#getting-started),
   then create a key on the server with `pnpm keys:create --name cli`.
 
@@ -35,7 +36,7 @@ project with `--project github.com/acme/widgets` or `MINDBRIDGE_PROJECT`.
 
 | Command                      | What it does                                                              |
 | ---------------------------- | ------------------------------------------------------------------------- |
-| `mindbridge index`           | This project's memories and the global ones, one line each                |
+| `mindbridge index`           | This project's memories and the global ones, one line each (no content)   |
 | `mindbridge get <memory>`    | One memory in full, by name (project first, then global) or id            |
 | `mindbridge save <name>`     | Save a fact: `--type`, `--description`, `--content` (`-` reads stdin)     |
 | `mindbridge update <memory>` | Change its type, name, description or content                             |

@@ -173,6 +173,9 @@ describe('command line', { tags: ['U-CLI-01'] }, () => {
   });
 });
 
+/** How the index shows a memory: no content, no creation date. */
+const summary = ({ content: _content, createdAt: _createdAt, ...rest }: Memory) => rest;
+
 describe('index', () => {
   it("lists this project's memories, then the global ones", { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index'], { memories: all });
@@ -189,14 +192,15 @@ describe('index', () => {
         '',
       ].join('\n'),
     });
+    // The index, not the listing: summaries only, the content stays in the API.
     expect(result.api.requests).toEqual([
-      `GET /v1/memories?project=${encodeURIComponent(PROJECT)}&includeGlobal=true&limit=100&offset=0`,
+      `GET /v1/memories/index?project=${encodeURIComponent(PROJECT)}&includeGlobal=true&limit=1000&offset=0`,
     ]);
   });
 
   it('filters by type and prints JSON', { tags: ['U-CLI-02'] }, async () => {
     const result = await run(['index', '--type', 'user', '--json'], { memories: all });
-    expect(JSON.parse(result.stdout)).toEqual([concise]);
+    expect(JSON.parse(result.stdout)).toEqual([summary(concise)]);
     expect(result.api.requests[0]).toContain('&type=user');
   });
 
@@ -216,11 +220,11 @@ describe('index', () => {
       expect(result.stderr).toBe(
         'No project detected (no git "origin" remote here, MINDBRIDGE_PROJECT is unset and --project was not given): global memories only.\n',
       );
-      expect(result.api.requests).toEqual(['GET /v1/memories?limit=100&offset=0']);
+      expect(result.api.requests).toEqual(['GET /v1/memories/index?limit=1000&offset=0']);
 
       const json = await run(['index', '--json'], { env: noProject, memories: all });
       expect(json.stderr).toBe('');
-      expect(JSON.parse(json.stdout)).toEqual([concise]);
+      expect(JSON.parse(json.stdout)).toEqual([summary(concise)]);
     },
   );
 
@@ -229,7 +233,9 @@ describe('index', () => {
       env: noProject,
       memories: [...all, memory({ name: 'global-feedback' })],
     });
-    expect(result.api.requests).toEqual(['GET /v1/memories?type=feedback&limit=100&offset=0']);
+    expect(result.api.requests).toEqual([
+      'GET /v1/memories/index?type=feedback&limit=1000&offset=0',
+    ]);
     expect((JSON.parse(result.stdout) as Memory[]).map(({ name }) => name)).toEqual([
       'global-feedback',
     ]);

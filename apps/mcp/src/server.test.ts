@@ -36,6 +36,15 @@ const problem = (status: number, code: string, detail: string, errors?: object[]
 const page = (items: Memory[], total = items.length) =>
   json(200, { items, total, limit: 100, offset: 0 });
 
+/** A page of the memory index: summaries, without content, as /v1/memories/index answers. */
+const indexPage = (items: Memory[], total = items.length) =>
+  json(200, {
+    items: items.map(({ content: _content, createdAt: _createdAt, ...summary }) => summary),
+    total,
+    limit: 1000,
+    offset: 0,
+  });
+
 /** Fake API: answers with queued responses and records every request it receives. */
 function fakeApi(...responses: (Response | Error)[]) {
   const requests: { method: string; url: URL; auth: string | null; body: unknown }[] = [];
@@ -222,7 +231,7 @@ describe('MCP server', () => {
       { tags: ['U-MCP-03'] },
       async () => {
         const api = fakeApi(
-          page([
+          indexPage([
             memory(),
             memory({ id: 'g-1', project: null, type: 'user', name: 'prefers-concise' }),
           ]),
@@ -235,10 +244,12 @@ describe('MCP server', () => {
         const [request] = api.requests;
         expect(request?.method).toBe('GET');
         expect(request?.auth).toBe(`Bearer ${KEY}`);
+        // The index, not the listing: summaries only, the content stays in the API.
+        expect(request?.url.pathname).toBe('/v1/memories/index');
         expect(Object.fromEntries(request?.url.searchParams ?? [])).toEqual({
           project: PROJECT,
           includeGlobal: 'true',
-          limit: '100',
+          limit: '1000',
           offset: '0',
         });
         expect(text(result)).toContain(`## Project ${PROJECT} (1)`);
@@ -252,14 +263,19 @@ describe('MCP server', () => {
     );
 
     it('follows pagination to the end', { tags: ['U-MCP-03'] }, async () => {
-      const first = Array.from({ length: 100 }, (_, i) => memory({ id: `m-${i}`, name: `m-${i}` }));
-      const api = fakeApi(page(first, 101), page([memory({ id: 'm-100', name: 'm-100' })], 101));
+      const first = Array.from({ length: 1000 }, (_, i) =>
+        memory({ id: `m-${i}`, name: `m-${i}` }),
+      );
+      const api = fakeApi(
+        indexPage(first, 1001),
+        indexPage([memory({ id: 'm-1000', name: 'm-1000' })], 1001),
+      );
       const client = await connect(PROJECT, api);
 
       const result = await call(client, 'memory_index');
 
-      expect(api.requests.map((r) => r.url.searchParams.get('offset'))).toEqual(['0', '100']);
-      expect((result.structuredContent as { memories: unknown[] }).memories).toHaveLength(101);
+      expect(api.requests.map((r) => r.url.searchParams.get('offset'))).toEqual(['0', '1000']);
+      expect((result.structuredContent as { memories: unknown[] }).memories).toHaveLength(1001);
     });
 
     it(
@@ -267,7 +283,7 @@ describe('MCP server', () => {
       { tags: ['U-MCP-03'] },
       async () => {
         const api = fakeApi(
-          page([memory(), memory({ id: 'g-1', project: null, name: 'global-one' })]),
+          indexPage([memory(), memory({ id: 'g-1', project: null, name: 'global-one' })]),
         );
         const client = await connect(null, api);
 
@@ -296,7 +312,9 @@ describe('MCP server', () => {
       'lists everything, even for a client that still sends the old type filter',
       { tags: ['U-MCP-02'] },
       async () => {
-        const api = fakeApi(page([memory(), memory({ id: 'g-1', project: null, type: 'user' })]));
+        const api = fakeApi(
+          indexPage([memory(), memory({ id: 'g-1', project: null, type: 'user' })]),
+        );
         const client = await connect(PROJECT, api);
 
         const result = await call(client, 'memory_index', { type: 'user' });
@@ -668,7 +686,7 @@ describe('MCP server', () => {
     it('does not disguise unexpected errors as API errors', async () => {
       const real = createApiClient({ baseUrl: API_URL, apiKey: KEY, fetch: fakeApi().fetch });
       const server = createServer({
-        api: { ...real, listAll: () => Promise.reject(new Error('bug in the client')) },
+        api: { ...real, indexAll: () => Promise.reject(new Error('bug in the client')) },
         project: PROJECT,
       });
       const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

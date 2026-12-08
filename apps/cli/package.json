@@ -1,6 +1,6 @@
 {
   "name": "mindbridge-cli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Mindbridge CLI: read and write the memory your AI assistants share, from the terminal.",
   "license": "MIT",
   "keywords": [

@@ -1,6 +1,13 @@
 import { sleep } from 'k6';
 import exec from 'k6/execution';
-import { createMemory, deleteMemory, getMemory, listMemories, updateMemory } from './api.ts';
+import {
+  createMemory,
+  deleteMemory,
+  getMemory,
+  listMemories,
+  readIndex,
+  updateMemory,
+} from './api.ts';
 import { API_KEY, MEMORY_TYPES } from './config.ts';
 
 export interface SetupData {
@@ -51,7 +58,7 @@ export function seed(): SetupData {
 export function journey({ project, ids }: SetupData): void {
   const roll = Math.random();
   if (roll < 0.3) {
-    listMemories('index', { project, limit: 100 });
+    readIndex({ project });
   } else if (roll < 0.6) {
     listMemories('page', {
       project,

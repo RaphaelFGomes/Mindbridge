@@ -257,14 +257,15 @@ installs the tarball on Node 22.12, 24 and 26 on every push.
 
 ## API
 
-| Method   | Path               | Description                                                  |
-| -------- | ------------------ | ------------------------------------------------------------ |
-| `GET`    | `/health`          | Liveness + database check (`503` when the database is down)  |
-| `POST`   | `/v1/memories`     | Create a memory (`409` if the name exists in the same scope) |
-| `GET`    | `/v1/memories`     | List; filters `project`, `includeGlobal`, `type`, pagination |
-| `GET`    | `/v1/memories/:id` | Get one memory                                               |
-| `PATCH`  | `/v1/memories/:id` | Update `type`, `name`, `description` or `content`            |
-| `DELETE` | `/v1/memories/:id` | Delete a memory                                              |
+| Method   | Path                 | Description                                                            |
+| -------- | -------------------- | ---------------------------------------------------------------------- |
+| `GET`    | `/health`            | Liveness + database check (`503` when the database is down)            |
+| `POST`   | `/v1/memories`       | Create a memory (`409` if the name exists in the same scope)           |
+| `GET`    | `/v1/memories`       | List; filters `project`, `includeGlobal`, `type`, pagination           |
+| `GET`    | `/v1/memories/index` | The same memories without content, pages of up to 1,000 (for an index) |
+| `GET`    | `/v1/memories/:id`   | Get one memory                                                         |
+| `PATCH`  | `/v1/memories/:id`   | Update `type`, `name`, `description` or `content`                      |
+| `DELETE` | `/v1/memories/:id`   | Delete a memory                                                        |
 
 Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 (`application/problem+json`) with a stable `code` and field-level `errors`.
@@ -286,8 +287,8 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                 | ✅     |
 | AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
-The test cases: 144, each with its steps, its expected result and the
-automated tests or CI job that run it (135), or why it is manual (9). Read them
+The test cases: 145, each with its steps, its expected result and the
+automated tests or CI job that run it (136), or why it is manual (9). Read them
 as tables in [docs/test-cases.md](docs/test-cases.md), import
 [docs/test-cases.csv](docs/test-cases.csv) into a test management tool, or browse
 them as a mind map: [docs/test-map.html](docs/test-map.html) in a browser
@@ -353,9 +354,10 @@ does (HTTP + OAuth, with a stand-in authorization server signing the token): it
 seeds 2,000 memories, and 20 assistants call `memory_index` for 3 minutes. Every
 call must list all 2,000, none may fail, and p95 must stay under 1 s (p99 under
 1.5 s): about twice the first run on a GitHub runner, median 225 ms and p95
-426 ms. A call costs 120 ms even alone: `memory_index` reads the 2,000 from the
-API 100 at a time and answers with about 600 KB, every content included, though
-the index shows none. It runs daily with the others.
+426 ms. That run found where the time went: `memory_index` read every memory in
+full, 100 at a time (20 requests and about 1.2 MB of contents per call, for an
+index that shows none). It now reads the index endpoint: two pages of summaries.
+It runs daily with the others.
 
 AI evals ([`tests/evals`](tests/evals)) ask whether a model actually uses the
 memory well. [promptfoo](https://www.promptfoo.dev) gives a model the real MCP

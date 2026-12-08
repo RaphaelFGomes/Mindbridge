@@ -117,6 +117,41 @@ export const memoryListSchema = z.object({
   offset: z.number().int(),
 });
 
+/** What the index shows of a memory: everything but its content and creation date. */
+export const memorySummarySchema = memorySchema.pick({
+  id: true,
+  project: true,
+  type: true,
+  name: true,
+  description: true,
+  updatedAt: true,
+});
+
+export type MemorySummary = z.infer<typeof memorySummarySchema>;
+
+export type MemorySummaryRow = Pick<
+  MemoryRow,
+  'id' | 'project' | 'type' | 'name' | 'description' | 'updatedAt'
+>;
+
+/** The listing's filters, with pages of up to 1,000: summaries are small, so one page is usually the whole index. */
+export const memoryIndexQuerySchema = listMemoriesQuerySchema.extend({
+  limit: queryInteger({ min: 1, max: 1000, fallback: 1000 }),
+});
+
+export type MemoryIndexQuery = z.infer<typeof memoryIndexQuerySchema>;
+
+export const memoryIndexSchema = z.object({
+  items: z.array(memorySummarySchema),
+  total: z.number().int(),
+  limit: z.number().int(),
+  offset: z.number().int(),
+});
+
+export function toMemorySummaryDto(row: MemorySummaryRow): MemorySummary {
+  return { ...row, updatedAt: row.updatedAt.toISOString() };
+}
+
 export function toMemoryDto(row: MemoryRow): Memory {
   return {
     ...row,

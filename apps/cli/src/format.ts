@@ -1,4 +1,4 @@
-import type { Memory } from '@mindbridge/api-client';
+import type { Memory, MemorySummary } from '@mindbridge/api-client';
 import type { GitSnapshot } from './git.js';
 
 export const scopeOf = (memory: Memory): string => memory.project ?? 'global';
@@ -16,9 +16,9 @@ export function formatMemory(memory: Memory): string {
   ].join('\n');
 }
 
-const line = (memory: Memory) => `  [${memory.type}] ${memory.name}: ${memory.description}`;
+const line = (memory: MemorySummary) => `  [${memory.type}] ${memory.name}: ${memory.description}`;
 
-function section(title: string, memories: Memory[]): string[] {
+function section(title: string, memories: MemorySummary[]): string[] {
   return [
     `${title} (${memories.length})`,
     ...(memories.length > 0 ? memories.map(line) : ['  (none yet)']),
@@ -26,7 +26,7 @@ function section(title: string, memories: Memory[]): string[] {
 }
 
 /** One line per memory: this project's first, then the global ones. */
-export function formatIndex(memories: Memory[], project: string | null): string {
+export function formatIndex(memories: MemorySummary[], project: string | null): string {
   const inProject = memories.filter((memory) => memory.project !== null);
   const global = memories.filter((memory) => memory.project === null);
   return [

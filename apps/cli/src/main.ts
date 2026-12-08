@@ -12,7 +12,7 @@ import { formatHandoff, formatIndex, formatMemory, scopeOf, toJson } from './for
 import { applyPlan, planExport, renderBlock, TARGETS, type Target } from './export.js';
 import { gitSnapshot, repositoryRoot } from './git.js';
 import { CliError, EXIT, type Io } from './io.js';
-import { findMemory, listVisible } from './memories.js';
+import { findMemory, indexVisible, listVisible } from './memories.js';
 
 const MEMORY_TYPES: readonly MemoryType[] = ['user', 'feedback', 'project', 'reference'];
 
@@ -114,7 +114,7 @@ function buildProgram(io: Io): Command {
     .option('--json', 'print JSON')
     .action(async (options: JsonOption & { type?: MemoryType }) => {
       const { api, project } = await connect();
-      const memories = await listVisible(api, project, options.type);
+      const memories = await indexVisible(api, project, options.type);
       if (project === null && !options.json) io.stderr(`${NO_PROJECT}: global memories only.\n`);
       print(options.json, memories, formatIndex(memories, project));
     });

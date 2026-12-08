@@ -143,9 +143,9 @@
     "layer": "Unit · Vitest",
     "area": "API",
     "steps": [
-      "Validate names, project keys, text fields, patches, list queries and ids"
+      "Validate names, project keys, text fields, patches, list and index queries, ids; serialize memories and summaries"
     ],
-    "expected": "Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; a non-UUID id refused before querying; every message in plain words",
+    "expected": "Kebab-case names, normalized project keys, trimmed text; empty or unknown patches refused; index pages of up to 1,000; a summary without content; a non-UUID id refused before querying; every message in plain words",
     "status": "Automated",
     "automatedBy": [
       "apps/api/src/app.test.ts › rejects a non-UUID id before querying",
@@ -154,6 +154,7 @@
       "apps/api/src/modules/memories/memory.schemas.test.ts › createMemoryBodySchema text fields (2 tests)",
       "apps/api/src/modules/memories/memory.schemas.test.ts › updateMemoryBodySchema (3 tests)",
       "apps/api/src/modules/memories/memory.schemas.test.ts › listMemoriesQuerySchema (3 tests)",
+      "apps/api/src/modules/memories/memory.schemas.test.ts › the memory index (4 tests)",
       "apps/api/src/modules/memories/memory.schemas.test.ts › toMemoryDto (1 tests)",
       "apps/api/src/modules/memories/memory.schemas.test.ts › validation messages (1 tests)",
       "apps/api/src/shared/slug.test.ts › slugSchema (2 tests)"
@@ -240,7 +241,7 @@
     "steps": [
       "Call memory_index in a project, across several pages, and outside any project"
     ],
-    "expected": "One line per memory, this project first, then global; every page followed; outside a project, global only, with a hint",
+    "expected": "Read from the index (summaries, pages of 1,000), never the full listing; one line per memory, this project first, then global; every page followed; outside a project, global only, with a hint",
     "status": "Automated",
     "automatedBy": [
       "apps/mcp/src/format.test.ts › renderIndex (4 tests)",
@@ -552,7 +553,7 @@
     "steps": [
       "Run index in and outside a project, with --type and --json"
     ],
-    "expected": "This project first, then global; an empty section says so; outside a project, global only, with a hint on stderr",
+    "expected": "Read from the index (summaries, no content); this project first, then global; an empty section says so; outside a project, global only, with a hint on stderr",
     "status": "Automated",
     "automatedBy": [
       "apps/cli/src/main.test.ts › lists this project's memories, then the global ones",
@@ -810,10 +811,11 @@
     "steps": [
       "Call every operation of the client against a fake API"
     ],
-    "expected": "The key as a bearer token; one page with its total, or every page with listAll; create, update and delete sent as specified",
+    "expected": "The key as a bearer token; one page with its total, or every page with listAll; the index, a page or every page (1,000 at a time); create, update and delete sent as specified",
     "status": "Automated",
     "automatedBy": [
-      "packages/api-client/src/client.test.ts › createApiClient (4 tests)"
+      "packages/api-client/src/client.test.ts › createApiClient (4 tests)",
+      "packages/api-client/src/client.test.ts › the memory index (3 tests)"
     ],
     "notes": ""
   },
@@ -1038,6 +1040,22 @@
     "notes": ""
   },
   {
+    "id": "INT-10",
+    "title": "The memory index: summaries, without content",
+    "group": "Functional",
+    "layer": "Integration · Testcontainers + Postgres",
+    "area": "",
+    "steps": [
+      "Read /v1/memories/index unfiltered, by project with and without globals, by type, page by page, with invalid queries"
+    ],
+    "expected": "The listing's memories in its order, without content or creation date; the same filters; pages of up to 1,000; invalid queries 400",
+    "status": "Automated",
+    "automatedBy": [
+      "apps/api/test/integration/memories.test.ts › GET /v1/memories/index (4 tests)"
+    ],
+    "notes": ""
+  },
+  {
     "id": "BB-01",
     "title": "Every response is checked against the OpenAPI document",
     "group": "Functional",
@@ -1121,12 +1139,13 @@
     "layer": "API black box · Playwright + Schemathesis",
     "area": "",
     "steps": [
-      "Create memories in two projects and globally; list from each project, by type, page by page"
+      "Create memories in two projects and globally; list and read the index from each project, by type, page by page"
     ],
-    "expected": "A project never sees another's memories; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages",
+    "expected": "A project never sees another's memories, in a listing or the index; the index has no content; globals visible everywhere unless excluded; names reusable across scopes; stable, complete pages",
     "status": "Automated",
     "automatedBy": [
       "tests/api/specs/memories.scoping.spec.ts › project memories do not leak into other projects",
+      "tests/api/specs/memories.scoping.spec.ts › the index sees what the listing sees, without the content",
       "tests/api/specs/memories.scoping.spec.ts › global memories are visible from every project unless excluded",
       "tests/api/specs/memories.scoping.spec.ts › the same name can be reused in another scope",
       "tests/api/specs/memories.scoping.spec.ts › lists can be filtered by type",
@@ -1240,7 +1259,7 @@
     "steps": [
       "Run the CLI's real commands against Pact's mock server; record the contract"
     ],
-    "expected": "7 interactions: list, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them",
+    "expected": "7 interactions: the index, get, create, update, delete, a rejected key and a field error, exactly as the CLI sends them",
     "status": "Automated",
     "automatedBy": [
       "apps/cli/src/main.pact.ts › mindbridge-cli → mindbridge-api (7 tests)"

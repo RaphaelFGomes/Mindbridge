@@ -1,4 +1,4 @@
-import type { Memory } from '@mindbridge/api-client';
+import type { Memory, MemorySummary } from '@mindbridge/api-client';
 
 const scopeOf = (memory: Memory) => memory.project ?? 'global';
 
@@ -15,14 +15,14 @@ export function renderMemory(memory: Memory): string {
   ].join('\n');
 }
 
-const line = (memory: Memory) =>
+const line = (memory: MemorySummary) =>
   `- [${memory.type}] ${memory.name}: ${memory.description} (id: ${memory.id})`;
 
 /**
  * A MEMORY.md-style index: one line per memory, project memories first. Cheap to
  * read at the start of a session; full content is one get_memory away.
  */
-export function renderIndex(memories: Memory[], project: string | null): string {
+export function renderIndex(memories: MemorySummary[], project: string | null): string {
   const inProject = memories.filter((memory) => memory.project !== null);
   const global = memories.filter((memory) => memory.project === null);
   const sections: string[] = [];

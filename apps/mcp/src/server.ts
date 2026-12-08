@@ -6,7 +6,7 @@ import { HANDOFF } from '@mindbridge/context';
 import { handoffDescription, renderHandoff, renderIndex, renderMemory } from './format.js';
 import * as secrets from './secrets.js';
 
-export const SERVER_VERSION = '0.5.0';
+export const SERVER_VERSION = '0.6.0';
 
 const MEMORY_TYPES = ['user', 'feedback', 'project', 'reference'] as const;
 
@@ -139,8 +139,8 @@ export function createServer({ api, project }: ServerOptions): McpServer {
       attempt(async () => {
         const all =
           project === null
-            ? (await api.listAll({})).filter((memory) => memory.project === null)
-            : await api.listAll({ project, includeGlobal: 'true' });
+            ? (await api.indexAll({})).filter((memory) => memory.project === null)
+            : await api.indexAll({ project, includeGlobal: 'true' });
         const memories = all.map(({ id, project, type, name, description }) => ({
           id,
           project,

@@ -192,6 +192,66 @@ describe('Memories API', () => {
     );
   });
 
+  describe('GET /v1/memories/index', { tags: ['INT-10'] }, () => {
+    beforeEach(async () => {
+      await createOk(memoryInput({ project: null, type: 'user', name: 'prefers-concise-answers' }));
+      await createOk(memoryInput({ project: WIDGETS, type: 'feedback', name: 'uses-pnpm' }));
+      await createOk(memoryInput({ project: WIDGETS, type: 'project', name: 'deploy-freeze' }));
+      await createOk(memoryInput({ project: GADGETS, type: 'feedback', name: 'uses-npm' }));
+    });
+
+    /** The raw JSON: a content the API sent by mistake must show, not be stripped by a schema. */
+    const index = async (query = '') => {
+      const response = await ctx.inject({ method: 'GET', url: `/v1/memories/index${query}` });
+      expect(response.statusCode).toBe(200);
+      return response.json<{
+        items: { name: string }[];
+        total: number;
+        limit: number;
+        offset: number;
+      }>();
+    };
+    const names = (items: { name: string }[]) => items.map((memory) => memory.name);
+
+    it('lists what the listing lists, in its order, without content', async () => {
+      const listing = await list(`?project=${WIDGETS}&limit=100`);
+      const result = await index(`?project=${WIDGETS}`);
+
+      expect(result).toMatchObject({ total: 3, limit: 1000, offset: 0 });
+      expect(result.items).toEqual(
+        listing.items.map(({ content: _content, createdAt: _createdAt, ...summary }) => summary),
+      );
+    });
+
+    it('applies the listing filters', async () => {
+      expect((await index()).total).toBe(4);
+      expect(names((await index(`?project=${WIDGETS}&includeGlobal=false`)).items)).toEqual([
+        'deploy-freeze',
+        'uses-pnpm',
+      ]);
+      expect(names((await index(`?project=${WIDGETS}&type=feedback`)).items)).toEqual([
+        'uses-pnpm',
+      ]);
+    });
+
+    it('paginates without overlap and reports the full total', async () => {
+      const first = await index('?limit=2&offset=0');
+      const second = await index('?limit=2&offset=2');
+
+      expect([first.total, second.total]).toEqual([4, 4]);
+      expect([...names(first.items), ...names(second.items)]).toEqual(names((await index()).items));
+      expect((await index('?limit=2&offset=4')).items).toEqual([]);
+    });
+
+    it.each(['?limit=0', '?limit=1001', '?offset=-1', '?type=secret', '?includeGlobal=maybe'])(
+      'returns 400 for %s',
+      async (query) => {
+        const response = await ctx.inject({ method: 'GET', url: `/v1/memories/index${query}` });
+        expect(response.statusCode).toBe(400);
+      },
+    );
+  });
+
   describe('PATCH /v1/memories/:id', () => {
     const patch = (id: string, payload: object) =>
       ctx.inject({ method: 'PATCH', url: `/v1/memories/${id}`, payload });

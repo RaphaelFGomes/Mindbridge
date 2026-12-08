@@ -1,17 +1,39 @@
-import type { ApiClient, Memory, MemoryType } from '@mindbridge/api-client';
+import type {
+  ApiClient,
+  ListQuery,
+  Memory,
+  MemorySummary,
+  MemoryType,
+} from '@mindbridge/api-client';
 import { CliError } from './io.js';
 
+type Query = Omit<ListQuery, 'limit' | 'offset'>;
+
 /** This project's memories plus the global ones; only the global ones without a project. */
-export async function listVisible(
+async function visible<T extends { project: string | null }>(
+  all: (query: Query) => Promise<T[]>,
+  project: string | null,
+  type?: MemoryType,
+): Promise<T[]> {
+  // An undefined `type` is left out of the query string.
+  return project === null
+    ? (await all({ type })).filter((memory) => memory.project === null)
+    : all({ project, includeGlobal: 'true', type });
+}
+
+/** What this project sees, in full: for commands that print or export content. */
+export const listVisible = (
   api: ApiClient,
   project: string | null,
   type?: MemoryType,
-): Promise<Memory[]> {
-  // An undefined `type` is left out of the query string.
-  return project === null
-    ? (await api.listAll({ type })).filter((memory) => memory.project === null)
-    : api.listAll({ project, includeGlobal: 'true', type });
-}
+): Promise<Memory[]> => visible((query) => api.listAll(query), project, type);
+
+/** What this project sees, as summaries (no content): for the index. */
+export const indexVisible = (
+  api: ApiClient,
+  project: string | null,
+  type?: MemoryType,
+): Promise<MemorySummary[]> => visible((query) => api.indexAll(query), project, type);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

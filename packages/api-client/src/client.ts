@@ -4,6 +4,7 @@ import type { paths } from './generated/api.js';
 // Types come from the API's OpenAPI document (see `pnpm generate:api`).
 type MemoriesPath = paths['/v1/memories'];
 type MemoryPath = paths['/v1/memories/{id}'];
+type IndexPath = paths['/v1/memories/index'];
 
 export type Memory = MemoryPath['get']['responses'][200]['content']['application/json'];
 export type MemoryType = Memory['type'];
@@ -15,6 +16,10 @@ export type MemoryPatch = NonNullable<
 >['content']['application/json'];
 export type ListQuery = NonNullable<MemoriesPath['get']['parameters']['query']>;
 export type MemoryList = MemoriesPath['get']['responses'][200]['content']['application/json'];
+export type IndexQuery = NonNullable<IndexPath['get']['parameters']['query']>;
+export type MemoryIndex = IndexPath['get']['responses'][200]['content']['application/json'];
+/** A memory without its content, as the index lists it. */
+export type MemorySummary = MemoryIndex['items'][number];
 
 interface Problem {
   status?: number;
@@ -45,6 +50,21 @@ export interface ApiClientOptions {
 }
 
 const PAGE_SIZE = 100;
+/** The index's pages are bigger: its items carry no content. */
+const INDEX_PAGE_SIZE = 1000;
+
+/** Every item, page after page, until a page comes back short. */
+async function collect<T>(
+  page: (offset: number) => Promise<{ items: T[] }>,
+  size: number,
+): Promise<T[]> {
+  const items: T[] = [];
+  for (let offset = 0; ; offset += size) {
+    const next = await page(offset);
+    items.push(...next.items);
+    if (next.items.length < size) return items;
+  }
+}
 
 export function createApiClient({ baseUrl, apiKey, fetch }: ApiClientOptions) {
   const client = createClient<paths>({
@@ -84,20 +104,24 @@ export function createApiClient({ baseUrl, apiKey, fetch }: ApiClientOptions) {
   const list = (query: ListQuery): Promise<MemoryList> =>
     call(() => client.GET('/v1/memories', { params: { query } }));
 
+  /** One page of the index, with the total across all pages. */
+  const index = (query: IndexQuery): Promise<MemoryIndex> =>
+    call(() => client.GET('/v1/memories/index', { params: { query } }));
+
   return {
     baseUrl,
 
     list,
 
-    /** Every page, for callers that need the full set (e.g. the MCP index). */
-    async listAll(query: Omit<ListQuery, 'limit' | 'offset'>): Promise<Memory[]> {
-      const items: Memory[] = [];
-      for (let offset = 0; ; offset += PAGE_SIZE) {
-        const page = await list({ ...query, limit: PAGE_SIZE, offset });
-        items.push(...page.items);
-        if (page.items.length < PAGE_SIZE) return items;
-      }
-    },
+    /** Every memory in full, page after page (the handoff card, exports): an index needs `indexAll`. */
+    listAll: (query: Omit<ListQuery, 'limit' | 'offset'>): Promise<Memory[]> =>
+      collect((offset) => list({ ...query, limit: PAGE_SIZE, offset }), PAGE_SIZE),
+
+    index,
+
+    /** Every memory's summary, for an index: what memory_index and `mindbridge index` show. */
+    indexAll: (query: Omit<IndexQuery, 'limit' | 'offset'>): Promise<MemorySummary[]> =>
+      collect((offset) => index({ ...query, limit: INDEX_PAGE_SIZE, offset }), INDEX_PAGE_SIZE),
 
     get: (id: string) => call(() => client.GET('/v1/memories/{id}', { params: { path: { id } } })),
 

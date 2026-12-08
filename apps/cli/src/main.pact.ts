@@ -73,10 +73,11 @@ const pact = new PactV3({
   logLevel: 'warn',
 });
 
-const listRequest = (key = KEY) => ({
+/** What `mindbridge index` asks for: the index, a page of up to 1,000 summaries. */
+const indexRequest = (key = KEY) => ({
   method: 'GET',
-  path: '/v1/memories',
-  query: { project: PROJECT, includeGlobal: 'true', limit: '100', offset: '0' },
+  path: '/v1/memories/index',
+  query: { project: PROJECT, includeGlobal: 'true', limit: '1000', offset: '0' },
   headers: key === KEY ? authorized : { authorization: `Bearer ${key}` },
 });
 
@@ -97,18 +98,24 @@ beforeAll(() => {
 });
 
 describe('mindbridge-cli → mindbridge-api', { tags: ['CT-01'] }, () => {
-  it("index: lists the project's memories and the global ones", async () => {
+  it("index: lists the project's memories and the global ones, without content", async () => {
+    // No content (nor creation date) is asked for: the index shows summaries.
+    const {
+      content: _content,
+      createdAt: _createdAt,
+      ...summary
+    } = memory({ name: 'prefers-pnpm', description: 'Use pnpm, never npm' });
     pact.addInteraction({
       states: [ONE_MEMORY],
-      uponReceiving: 'a request for the memories of a project and the global ones',
-      withRequest: listRequest(),
+      uponReceiving: 'a request for the index of a project and the global memories',
+      withRequest: indexRequest(),
       willRespondWith: {
         status: 200,
         headers: json,
         body: {
-          items: eachLike(memory({ name: 'prefers-pnpm', description: 'Use pnpm, never npm' })),
+          items: eachLike(summary),
           total: integer(1),
-          limit: integer(100),
+          limit: integer(1000),
           offset: integer(0),
         },
       },
@@ -204,7 +211,7 @@ describe('mindbridge-cli → mindbridge-api', { tags: ['CT-01'] }, () => {
     pact.addInteraction({
       states: [NO_MEMORIES],
       uponReceiving: 'a request with a key the API does not know',
-      withRequest: listRequest(REJECTED_KEY),
+      withRequest: indexRequest(REJECTED_KEY),
       willRespondWith: {
         status: 401,
         headers: { ...problemJson, 'www-authenticate': like('Bearer realm="mindbridge"') },
