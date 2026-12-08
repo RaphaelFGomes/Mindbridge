@@ -435,9 +435,12 @@ Open [test-map.html](test-map.html) for the interactive map,
   - ⚙ tests/performance/lib/workload.ts › export function journey
   - ⚙ tests/performance/lib/workload.ts › export function cleanup
 - `PERF-06` The MCP index with many memories
-  - ▸ Seed thousands of memories; call memory_index under load
-  - ✓ Latency within a budget like the API's
-  - 🔧 A k6 scenario against the remote MCP endpoint (JSON-RPC over HTTP), with backlog item 7 (a lighter index)
+  - ▸ Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily
+  - ✓ No failed call; every call lists all 2,000; p95 under 500 ms and p99 under 1 s (20 API reads per call, each within the load budget)
+  - ⚙ tests/performance/scenarios/mcp-index.ts
+  - ⚙ tests/performance/lib/thresholds.ts › mcpIndexThresholds
+  - ⚙ tests/performance/support/authorization-server.mjs
+  - ⚙ .github/workflows/performance.yml › Start the remote MCP server
 
 ### Security · 5 scanners
 

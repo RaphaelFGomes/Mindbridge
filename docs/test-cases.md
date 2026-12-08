@@ -7,7 +7,7 @@ from the outline in [test-map.md](test-map.md), which also draws the
 [test map](test-map.html); as [CSV](test-cases.csv) for a test management tool
 (TestRail, Qase, Xray) or a spreadsheet.
 
-**144 cases: 134 automated, 9 manual, 1 to automate.**
+**144 cases: 135 automated, 9 manual, 0 to automate.**
 Each of the 485 automated tests in the repository carries the ID of its case
 (a Vitest or Playwright tag: `vitest --tags-filter U-MCP-08`, `playwright test --grep @BB-07`);
 the generator fails when one does not, or names a case that does not exist.
@@ -28,7 +28,7 @@ the generator fails when one does not, or names a case that does not exist.
 | Functional | Real assistants · by hand | 5 | 0 | 5 | 0 |
 | Non-functional | Accessibility · axe-core | 7 | 6 | 1 | 0 |
 | Non-functional | Visual · Playwright screenshots | 7 | 6 | 1 | 0 |
-| Non-functional | Performance · k6 | 6 | 5 | 0 | 1 |
+| Non-functional | Performance · k6 | 6 | 6 | 0 | 0 |
 | Non-functional | Security · 5 scanners | 8 | 7 | 1 | 0 |
 | Test quality | Mutation · Stryker | 1 | 1 | 0 | 0 |
 | Test quality | Coverage · V8 | 2 | 2 | 0 | 0 |
@@ -36,7 +36,7 @@ the generator fails when one does not, or names a case that does not exist.
 | Delivery | CLI package · npm | 3 | 2 | 1 | 0 |
 | Delivery | Container images · Docker | 4 | 4 | 0 | 0 |
 | Delivery | Build checks | 3 | 3 | 0 | 0 |
-| **Total** | | **144** | **134** | **9** | **1** |
+| **Total** | | **144** | **135** | **9** | **0** |
 
 ## Functional
 
@@ -219,7 +219,7 @@ the generator fails when one does not, or names a case that does not exist.
 | PERF-03 | Soak: 30 users for 30 minutes | 1. Hold 30 users for 30 minutes, daily | The load budgets hold to the end: no drift from leaks | ⚙ Automated:<br>`tests/performance/scenarios/soak.ts`<br>`tests/performance/lib/thresholds.ts` › steadyThresholds |
 | PERF-04 | Stress: up to 1,500 journeys per second | 1. Raise the arrival rate step by step to 1,500 journeys per second, daily | No failed request; over 500 requests per second; p95 under 1 s and p99 under 1.5 s | ⚙ Automated:<br>`tests/performance/scenarios/stress.ts`<br>`tests/performance/lib/thresholds.ts` › stressThresholds |
 | PERF-05 | A realistic workload | 1. Seed a project; mix reads (the index, pages, single memories) with create, update and delete cycles; clean up | Every check passes; nothing left behind | ⚙ Automated:<br>`tests/performance/lib/workload.ts` › export function seed<br>`tests/performance/lib/workload.ts` › export function journey<br>`tests/performance/lib/workload.ts` › export function cleanup |
-| PERF-06 | The MCP index with many memories | 1. Seed thousands of memories; call memory_index under load | Latency within a budget like the API's | 🔧 To automate:<br>A k6 scenario against the remote MCP endpoint (JSON-RPC over HTTP), with backlog item 7 (a lighter index) |
+| PERF-06 | The MCP index with many memories | 1. Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily | No failed call; every call lists all 2,000; p95 under 500 ms and p99 under 1 s (20 API reads per call, each within the load budget) | ⚙ Automated:<br>`tests/performance/scenarios/mcp-index.ts`<br>`tests/performance/lib/thresholds.ts` › mcpIndexThresholds<br>`tests/performance/support/authorization-server.mjs`<br>`.github/workflows/performance.yml` › Start the remote MCP server |
 
 ### Security · 5 scanners
 

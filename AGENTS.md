@@ -80,6 +80,8 @@ GitHub description:
    MCP `memory_index` and `mindbridge index` download every memory in full.
    The first stress run moved 10.5 KB per request and saturated at about
    820 req/s; serializing full lists is the likely bottleneck (profile first).
+   PERF-06 measures it: with 2,000 memories, one `memory_index` call is 20 API
+   pages and a 463 KB answer (the text index, then the same list structured).
 
 ## Roadmap
 
@@ -126,9 +128,11 @@ tests/api/                Black-box API tests (Playwright `request`) + MCP over 
 tests/e2e/                Browser E2E (Playwright): flows, axe-core, no-JavaScript project
   support/contract.ts     OpenAPI oracle: every response checked against /openapi.json
   fixtures.ts             per-test unique project key + auto-cleanup
-tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak daily
+tests/performance/        k6 (TypeScript): smoke on push; load, stress, soak, MCP index daily
   lib/workload.ts         read/write mix, seeded per-run project, cleanup
   lib/thresholds.ts       the latency and error budgets that fail the run
+  scenarios/mcp-index.ts  memory_index over the remote MCP server, 2,000 memories, 20 users
+  support/authorization-server.mjs  stand-in OAuth server (Node): JWKS + the run's token
 tests/evals/              AI evals (promptfoo), outside the pnpm workspace: own lockfile and settings
   promptfooconfig.yaml    model, MCP server, the cases and their checks
   assertions.mjs          checks on the recorded MCP tool calls (unit tested: assertions.test.mjs)
@@ -156,7 +160,7 @@ scripts/video/            their renderer (macOS only): Playwright frames, `say` 
 | `pnpm visual:browser` then `pnpm test:visual`                                                       | Visual snapshots; the browser runs in the official Playwright container (`-- --update-snapshots` to accept an intended change, then commit `tests/e2e/specs/__screenshots__`)                                                                                                |
 | `pnpm test:mutation`                                                                                | Stryker on the unit tests of every package; reports in `*/reports/mutation/`                                                                                                                                                                                                 |
 | `pnpm test:contract`                                                                                | Pact: consumers (CLI, MCP, web) record their contracts in `pacts/`, then the real API verifies them (needs Docker: Testcontainers)                                                                                                                                           |
-| `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`)                         | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; reports in `tests/performance/reports/`                                                                                                                                       |
+| `pnpm --filter @mindbridge/performance smoke` (or `load`, `stress`, `soak`, `mcp-index`)            | k6 against the API on `API_URL` (default :4000); needs `k6` and `MINDBRIDGE_API_KEY` exported; `mcp-index` also needs the remote MCP server and `MCP_TOKEN` (see `performance.yml`); reports in `tests/performance/reports/`                                                 |
 | `pnpm --dir tests/evals install`, then `seed` and `eval`                                            | AI evals, normally run by `evals.yml`: need the API on an empty, throwaway database (`seed` refuses otherwise), `MINDBRIDGE_API_URL`, `MINDBRIDGE_API_KEY` and Ollama on :11434 with the `mindbridge-eval` copy that `evals.yml` creates; `test` checks the assertions alone |
 | `pnpm keys:create --name <n>` / `keys:list` / `keys:revoke <n>`                                     | Manage API keys (plaintext shown once)                                                                                                                                                                                                                                       |
 | `pnpm mindbridge <command>`                                                                         | The built CLI (`pnpm turbo run build --filter mindbridge-cli` first); runs from the repo root, so it sees this repo's project unless `--project`                                                                                                                             |
@@ -772,6 +776,17 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   with and without the fix (the visual baselines allow no pixel). In the
   sandbox, `next build` needs `--webpack`: Turbopack's PostCSS worker opens a
   port.
+- 2026-12-07: PERF-06 automated: every case is now automated or manual (135
+  and 9). `scenarios/mcp-index.ts` seeds 2,000 memories and runs 20 remote
+  assistants calling `memory_index` on the remote MCP server for 3 minutes,
+  daily (`performance.yml` matrix `mcp-index`). The token comes from
+  `support/authorization-server.mjs`, a stand-in OAuth server with node:crypto
+  alone (the performance package has no dependencies). Budget p95 500 ms, p99
+  1 s: a call is 20 API reads, each within the load budget; to re-calibrate on
+  the first runs. Checked before the first run, in-process (Fastify `inject`
+  into the real `buildHttpApp`, the real token verifier): the scenario's exact
+  request lists all 2,000 memories, and a wrong audience, owner or key is
+  refused. k6 itself (AGPL) runs only in CI.
 - **Next (after v1.0):**
   1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).

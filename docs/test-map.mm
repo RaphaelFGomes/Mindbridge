@@ -503,9 +503,9 @@
           <edge COLOR="#ea580c" WIDTH="1"/>
           <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Every check passes; nothing left behind</p><p>Steps: Seed a project; mix reads (the index, pages, single memories) with create, update and delete cycles; clean up</p><p>Automated by: tests/performance/lib/workload.ts &#x203a; export function seed ; tests/performance/lib/workload.ts &#x203a; export function journey ; tests/performance/lib/workload.ts &#x203a; export function cleanup</p></body></html></richcontent>
         </node>
-        <node TEXT="PERF-06 &#x1f527; The MCP index with many memories" COLOR="#ea580c">
+        <node TEXT="PERF-06 &#x2699; The MCP index with many memories" COLOR="#ea580c">
           <edge COLOR="#ea580c" WIDTH="1"/>
-          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: Latency within a budget like the API's</p><p>Steps: Seed thousands of memories; call memory_index under load</p><p>To automate: A k6 scenario against the remote MCP endpoint (JSON-RPC over HTTP), with backlog item 7 (a lighter index)</p></body></html></richcontent>
+          <richcontent TYPE="NOTE"><html><head></head><body><p>Expected: No failed call; every call lists all 2,000; p95 under 500 ms and p99 under 1 s (20 API reads per call, each within the load budget)</p><p>Steps: Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily</p><p>Automated by: tests/performance/scenarios/mcp-index.ts ; tests/performance/lib/thresholds.ts &#x203a; mcpIndexThresholds ; tests/performance/support/authorization-server.mjs ; .github/workflows/performance.yml &#x203a; Start the remote MCP server</p></body></html></richcontent>
         </node>
       </node>
       <node TEXT="Security &#xb7; 5 scanners" COLOR="#ea580c" FOLDED="true">

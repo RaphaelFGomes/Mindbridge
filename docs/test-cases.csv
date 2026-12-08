@@ -264,7 +264,10 @@ tests/performance/lib/thresholds.ts › stressThresholds",
 PERF-05,Non-functional,Performance · k6,,A realistic workload,"1. Seed a project; mix reads (the index, pages, single memories) with create, update and delete cycles; clean up",Every check passes; nothing left behind,Automated,"tests/performance/lib/workload.ts › export function seed
 tests/performance/lib/workload.ts › export function journey
 tests/performance/lib/workload.ts › export function cleanup",
-PERF-06,Non-functional,Performance · k6,,The MCP index with many memories,1. Seed thousands of memories; call memory_index under load,Latency within a budget like the API's,To automate,,"A k6 scenario against the remote MCP endpoint (JSON-RPC over HTTP), with backlog item 7 (a lighter index)"
+PERF-06,Non-functional,Performance · k6,,The MCP index with many memories,"1. Seed 2,000 memories; 20 remote assistants call memory_index on the remote MCP server (HTTP + OAuth) for 3 minutes, daily","No failed call; every call lists all 2,000; p95 under 500 ms and p99 under 1 s (20 API reads per call, each within the load budget)",Automated,"tests/performance/scenarios/mcp-index.ts
+tests/performance/lib/thresholds.ts › mcpIndexThresholds
+tests/performance/support/authorization-server.mjs
+.github/workflows/performance.yml › Start the remote MCP server",
 SEC-01,Non-functional,Security · 5 scanners,,CodeQL,"1. Analyse the TypeScript code and the GitHub Actions workflows, on every push and weekly",No alert in the Security tab,Automated,.github/workflows/security.yml › CodeQL (${{ matrix.language }}),
 SEC-02,Non-functional,Security · 5 scanners,,Semgrep,"1. Scan with the default, TypeScript, Node.js and React rules",No finding: the job fails on any,Automated,.github/workflows/security.yml › semgrep scan --metrics off --error,
 SEC-03,Non-functional,Security · 5 scanners,,gitleaks,"1. Scan every commit, with a rule for Mindbridge keys",No secret in the history,Automated,".github/workflows/security.yml › Secrets (gitleaks, full history)

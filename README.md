@@ -280,16 +280,15 @@ Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 | E2E           | Playwright: user flows in Chromium, Firefox and WebKit, security checks, no-JavaScript fallbacks | ✅     |
 | Visual        | Playwright screenshots (desktop + mobile), browser in the official container                     | ✅     |
 | Accessibility | axe-core (WCAG 2.2 AA) on every page and state, keyboard checks, reflow at 320 px                | ✅     |
-| Performance   | k6: smoke on every push; load, stress and soak daily; latency and error thresholds fail the run  | ✅     |
+| Performance   | k6: smoke on every push; load, stress, soak and the MCP index daily; budgets fail the run        | ✅     |
 | Security      | CodeQL, Semgrep, gitleaks, Trivy → Security tab; OWASP ZAP (web + API) against running servers   | ✅     |
 | Mutation      | Stryker on every push: 100% mutation score on every package (unit tests)                         | ✅     |
 | MCP           | Vitest + in-memory MCP transport; stdio end-to-end in Playwright                                 | ✅     |
 | AI evals      | promptfoo: an open model, given the MCP tools, finds, uses and saves the right memories (weekly) | ✅     |
 
 The test cases: 144, each with its steps, its expected result and the
-automated tests or CI job that run it (134), or why it is manual (9) or how it
-will be automated (1). Read them as tables in
-[docs/test-cases.md](docs/test-cases.md), import
+automated tests or CI job that run it (135), or why it is manual (9). Read them
+as tables in [docs/test-cases.md](docs/test-cases.md), import
 [docs/test-cases.csv](docs/test-cases.csv) into a test management tool, or browse
 them as a mind map: [docs/test-map.html](docs/test-map.html) in a browser
 (interactive, offline) or [docs/test-map.mm](docs/test-map.mm) in Freeplane. All
@@ -348,6 +347,13 @@ journeys faster than the API can serve them: on a GitHub runner it saturates at
 about 820 requests/s, and it slows down (p95 470 ms, all of it queueing) without
 failing a single one of 445,000 requests. The stress budgets fail the run if
 requests start failing or capacity collapses.
+
+The MCP index scenario goes through the remote MCP server, as a remote assistant
+does (HTTP + OAuth, with a stand-in authorization server signing the token): it
+seeds 2,000 memories, and 20 assistants call `memory_index` for 3 minutes. Every
+call must list all 2,000, none may fail, and p95 must stay under 500 ms:
+`memory_index` reads them from the API 100 at a time, so a call is 20 reads in a
+row, each within the load budget. It runs daily with the others.
 
 AI evals ([`tests/evals`](tests/evals)) ask whether a model actually uses the
 memory well. [promptfoo](https://www.promptfoo.dev) gives a model the real MCP

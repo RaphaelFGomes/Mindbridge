@@ -9,6 +9,15 @@ interface SummaryData {
   state: { testRunDurationMs: number };
 }
 
+/** A latency table row: its label and the k6 metric (or submetric) it reads. */
+export type LatencyRow = readonly [label: string, metric: string];
+
+const API_ROWS: readonly LatencyRow[] = [
+  ['all requests', 'http_req_duration'],
+  ['reads', 'http_req_duration{op:read}'],
+  ['writes', 'http_req_duration{op:write}'],
+];
+
 const ms = (value: number | undefined) => (value === undefined ? '-' : `${value.toFixed(0)} ms`);
 const percent = (value: number | undefined) =>
   value === undefined ? '-' : `${(value * 100).toFixed(2)}%`;
@@ -17,17 +26,11 @@ const percent = (value: number | undefined) =>
  * A Markdown summary for the terminal and the CI job summary, plus the raw JSON.
  * Written here rather than imported at runtime from jslib.k6.io (no unpinned code).
  */
-export function summarize(scenario: string) {
+export function summarize(scenario: string, latencyRows: readonly LatencyRow[] = API_ROWS) {
   return (data: SummaryData) => {
     const metric = (name: string) => data.metrics[name]?.values;
     const latency = (name: string) => metric(name) ?? {};
-    const rows = (
-      [
-        ['all requests', 'http_req_duration'],
-        ['reads', 'http_req_duration{op:read}'],
-        ['writes', 'http_req_duration{op:write}'],
-      ] as const
-    ).map(([label, name]) => {
+    const rows = latencyRows.map(([label, name]) => {
       const values = latency(name);
       return `| ${label} | ${ms(values.med)} | ${ms(values['p(95)'])} | ${ms(values['p(99)'])} | ${ms(values.max)} |`;
     });

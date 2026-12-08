@@ -1,8 +1,8 @@
 name: Performance
 
-# Load, stress and soak take 7 to 32 minutes each: too slow for every push (CI
-# runs the 30-second smoke instead). They run daily and on demand, each against
-# its own API and database so the numbers don't interfere.
+# Load, stress, soak and the MCP index take 5 to 32 minutes each: too slow for
+# every push (CI runs the 30-second smoke instead). They run daily and on demand,
+# each against its own API and database so the numbers don't interfere.
 on:
   schedule:
     - cron: '41 4 * * *'
@@ -11,7 +11,7 @@ on:
       scenario:
         description: Which test to run
         type: choice
-        options: [all, load, stress, soak]
+        options: [all, load, stress, soak, mcp-index]
         default: all
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         # Scheduled runs have no inputs: run everything.
-        scenario: ${{ fromJSON((inputs.scenario || 'all') == 'all' && '["load","stress","soak"]' || format('["{0}"]', inputs.scenario)) }}
+        scenario: ${{ fromJSON((inputs.scenario || 'all') == 'all' && '["load","stress","soak","mcp-index"]' || format('["{0}"]', inputs.scenario)) }}
     services:
       postgres:
         image: pgvector/pgvector:pg18
@@ -49,6 +49,9 @@ jobs:
       DATABASE_URL: postgres://mindbridge:mindbridge@localhost:5432/mindbridge
       API_URL: http://127.0.0.1:4010
       SCENARIO: ${{ matrix.scenario }}
+      # mcp-index only: the remote MCP server and the project it serves.
+      MCP_URL: http://127.0.0.1:4330/mcp
+      MCP_PROJECT: github.com/k6/mcp-index
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -58,6 +61,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mindbridge/api build
+      - name: Build the remote MCP server
+        if: matrix.scenario == 'mcp-index'
+        run: pnpm turbo run build --filter @mindbridge/mcp
       - run: pnpm db:migrate
       - name: Commit without waiting for the runner's disk
         # Every commit waits for its WAL flush, and shared runners' disks stall now
@@ -85,6 +91,34 @@ jobs:
         run: |
           nohup node apps/api/dist/server.js > api.log 2>&1 &
           curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$API_URL/health"
+      # The MCP index scenario goes through the remote MCP server, as a remote
+      # assistant does; its token comes from a stand-in authorization server.
+      - name: Start a stand-in authorization server
+        if: matrix.scenario == 'mcp-index'
+        env:
+          AS_PORT: '4320'
+          TOKEN_FILE: ${{ runner.temp }}/mcp-token
+        run: |
+          nohup node tests/performance/support/authorization-server.mjs > authorization-server.log 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4320/.well-known/oauth-authorization-server
+          token="$(cat "$TOKEN_FILE")"
+          echo "::add-mask::$token"
+          echo "MCP_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Start the remote MCP server
+        if: matrix.scenario == 'mcp-index'
+        env:
+          HOST: 127.0.0.1
+          PORT: '4330'
+          LOG_LEVEL: warn
+          MINDBRIDGE_API_URL: ${{ env.API_URL }}
+          MINDBRIDGE_PROJECT: ${{ env.MCP_PROJECT }}
+          MINDBRIDGE_MCP_PUBLIC_URL: ${{ env.MCP_URL }}
+          MINDBRIDGE_OAUTH_ISSUER: http://127.0.0.1:4320
+          MINDBRIDGE_OAUTH_SUBJECT: k6-owner
+          MINDBRIDGE_OAUTH_SCOPE: memories
+        run: |
+          nohup node apps/mcp/dist/http.js > mcp.log 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4330/health
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
         with:
           k6-version: '2.4.0'
@@ -98,4 +132,6 @@ jobs:
           path: |
             tests/performance/reports/
             api.log
+            mcp.log
+            authorization-server.log
           retention-days: 14
