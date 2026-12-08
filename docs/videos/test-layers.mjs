@@ -114,7 +114,7 @@ export default {
   <div class="col" style="width: 600px; flex: none">
     <div class="card blue"><span class="tag">Vitest</span>
       <ul class="points blue">
-        <li>321 tests in 6 packages</li>
+        <li>328 tests in 6 packages</li>
         <li>No network, no database</li>
         <li>Every push, in seconds</li>
       </ul>
@@ -246,7 +246,7 @@ export default {
     <div class="view"><img src="ui/memories.png" alt="" /></div>
   </div>
   <ul class="points grow">
-    <li data-dim="1 2">Sign in, browse, create, edit and delete</li>
+    <li data-dim="1 2">Sign in, browse, create, edit and delete, in Chromium, Firefox and WebKit</li>
     <li data-step="1" data-dim="2">The key stays in a cookie JavaScript can't read</li>
     <li data-step="1" data-dim="2">Every page under a strict CSP, without violations</li>
     <li data-step="1" data-dim="2">Forms that work with JavaScript off</li>
@@ -255,7 +255,8 @@ export default {
 </div>`,
       beats: [
         [
-          'End-to-end tests drive a real browser through what a person does: sign in, browse, create, edit and delete a memory.',
+          'End-to-end tests drive real browsers through what a person does: sign in, browse, create, edit and delete a memory.',
+          'They run in Chromium, Firefox, and WebKit, the engine behind Safari.',
         ],
         [
           "They also check security from the outside: the API key stays in a cookie that JavaScript can't read, and every page runs under a strict content security policy.",
@@ -276,6 +277,7 @@ export default {
       <li>WCAG 2.2 AA</li>
       <li>Every page, every state: lists, forms with errors, dialogs</li>
       <li>Keyboard: the skip link and the dialog</li>
+      <li>Reflow: every page 320 px wide, nothing scrolls sideways</li>
     </ul>
   </div>
   <div class="card cyan" data-step="1"><span class="tag">Playwright screenshots</span><h3>Visual</h3>
@@ -289,7 +291,8 @@ export default {
       beats: [
         [
           'Accessibility is checked with axe-core, against WCAG 2.2 AA,',
-          'on every page and every state: lists, forms with errors, and dialogs. Plus keyboard checks.',
+          'on every page and every state: lists, forms with errors, and dialogs. Plus keyboard checks,',
+          'and every page again 320 pixels wide, where nothing may scroll sideways.',
         ],
         [
           'Visual tests compare screenshots of each page, on desktop and mobile, with approved baselines.',
@@ -311,6 +314,7 @@ export default {
     <tr><td><b>Load</b></td><td>daily</td><td>50 users</td></tr>
     <tr><td><b>Soak</b></td><td>daily</td><td>30 users, 30 minutes</td></tr>
     <tr><td><b>Stress</b></td><td>daily</td><td>up to 1,500 journeys/s</td></tr>
+    <tr><td><b>MCP index</b></td><td>daily</td><td>20 assistants, 2,000 memories</td></tr>
   </table>
   <div class="code" data-step="1" style="flex: 1; font-size: 24px"><span class="c">// load and soak (lib/thresholds.ts)</span>
 http_req_failed: [<span class="s">'rate==0'</span>],
@@ -319,9 +323,15 @@ http_req_failed: [<span class="s">'rate==0'</span>],
 <span class="s">'http_req_duration{op:write}'</span>:
   [<span class="s">'p(95)&lt;25'</span>, <span class="s">'p(99)&lt;250'</span>],</div>
 </div>
-<div class="row" data-step="2">
-  <div class="card orange"><span class="big">~820 req/s</span><p>where the API saturates, on a GitHub runner</p></div>
-  <div class="card green"><span class="big">0 of 445,000</span><p>requests failed: slower, never broken</p></div>
+<div style="display: grid">
+  <div class="row" data-step="2" data-until="2" style="grid-area: 1 / 1">
+    <div class="card orange"><span class="big">~820 req/s</span><p>where the API saturates, on a GitHub runner</p></div>
+    <div class="card green"><span class="big">0 of 445,000</span><p>requests failed: slower, never broken</p></div>
+  </div>
+  <div class="row" data-step="3" style="grid-area: 1 / 1">
+    <div class="card orange"><span class="big">426 → 97 ms</span><p>p95 of memory_index, before and after a lighter index</p></div>
+    <div class="card green"><span class="big">20 → 2</span><p>API requests per call, with 2,000 memories</p></div>
+  </div>
 </div>`,
       beats: [
         [
@@ -334,6 +344,11 @@ http_req_failed: [<span class="s">'rate==0'</span>],
         [
           'The stress test goes past capacity on purpose. On a GitHub runner the API saturates at around 820 requests per second.',
           'It slows down, but out of 445,000 requests, not one failed.',
+        ],
+        [
+          'A fourth daily test goes through the remote MCP server: 20 assistants read an index of 2,000 memories.',
+          'Its first run showed that each call loaded every memory in full, contents included.',
+          'A lighter index endpoint made it four times faster: p95 went from 426 to 97 milliseconds.',
         ],
       ],
     },
@@ -488,7 +503,7 @@ http_req_failed: [<span class="s">'rate==0'</span>],
 <table class="grid">
   <tr><th style="width: 30%">When</th><th>What runs</th></tr>
   <tr><td><b>Every push and pull request</b></td><td>build checks · unit · integration and coverage · API and fuzzing · contract · end to end, accessibility and visual · k6 smoke · mutation · security scans · CLI package · container images</td></tr>
-  <tr data-step="1"><td><b>Every day</b></td><td>k6 load, soak and stress</td></tr>
+  <tr data-step="1"><td><b>Every day</b></td><td>k6 load, soak, stress and the MCP index</td></tr>
   <tr data-step="1"><td><b>Every week</b></td><td>AI evals · security scans with the latest rules</td></tr>
   <tr data-step="1"><td><b>On a release tag</b></td><td>the CLI's checks again, then npm</td></tr>
 </table>`,

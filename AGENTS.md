@@ -90,7 +90,8 @@ GitHub description:
 - **v0.3** — Web UI + E2E + accessibility + visual
 - **v0.4** — k6 + security pipeline + mutation testing
 - **v1.0** (done 2026-12-07) — CLI on npm + remote MCP server ready (OAuth, tested, containerized) + Pact + promptfoo
-- **v1.1** (optional) — deploy, so ChatGPT can connect
+- **v1.1** (done 2026-12-08) — E2E in Firefox and WebKit, reflow at 320 px, the MCP index under load + the lighter index (backlog item 7), explainer videos; every test case automated or manual
+- Not planned — deploy, so ChatGPT can connect (needs paid hosting; a study project)
 
 ## Repo layout & commands
 
@@ -813,14 +814,19 @@ apps/<app>/Dockerfile .`). Build stage: pnpm at the version pinned in
   The budget tightened to p95 200 ms and p99 300 ms, about 2x: the old one (1 s,
   1.5 s) would have let a 5x regression through. What remains is mostly the
   MCP's answer, about 600 KB: the text index and the same list structured.
-- **Next (after v1.0):**
-  1. Raise the AI evals floor when the runs hold a higher score (it is 75%;
+- 2026-12-08: videos re-rendered for v1.1 (Firefox and WebKit, reflow, the MCP
+  index and its 4x gain, 145 cases; video 1 now says assistants can't save a
+  secret: the web UI and the CLI don't check, backlog item 1). **v1.1 done,
+  project closed** by the owner: tags `v1.1.0` and `cli-v0.2.0`.
+- **If the project resumes** (the owner chose to stop here):
+  1. Backlog item 1: secret detection in the API too.
+  2. Raise the AI evals floor when the runs hold a higher score (it is 75%;
      the hotfix case still flips between runs with `qwen2.5:7b`).
-  2. Backlog item 1: secret detection in the API too.
-- **v1.1 (optional):** hosting before the Auth0 tenant (the Auth0 API
-  identifier, the tokens' audience, can't change and should be the MCP
-  server's final URL); Auth0 per `docs/remote-mcp.md` and `check:issuer`;
-  connect ChatGPT and decide how a remote client picks a project.
+  3. Hosting for ChatGPT is not planned (paid hosting; a study project). If it
+     ever is: hosting before the Auth0 tenant (the Auth0 API identifier, the
+     tokens' audience, can't change and should be the MCP server's final URL);
+     Auth0 per `docs/remote-mcp.md` and `check:issuer`; connect ChatGPT and
+     decide how a remote client picks a project.
 
 ## Working rules
 

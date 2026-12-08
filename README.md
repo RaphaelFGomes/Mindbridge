@@ -11,8 +11,9 @@ REST API or CLI.
 
 Mindbridge is also a **QA showcase**: every layer is covered by tests that run in CI.
 
-> **Status:** v1.0 — REST API, MCP server (local, and remote behind OAuth), web UI and a CLI
-> on npm, with functional, contract, performance, security, mutation and AI eval tests in CI.
+> **Status:** v1.1, complete — REST API, MCP server (local, and remote behind OAuth), web UI
+> and a CLI on npm, with functional, contract, performance, security, mutation and AI eval
+> tests in CI. All 145 test cases are automated (136) or manual by nature (9).
 
 ## Why
 
@@ -390,7 +391,7 @@ reach the product's installs.
 https://github.com/user-attachments/assets/31259955-862f-4693-a379-680aa9bac799
 
 **How Mindbridge is tested**: every test layer above, what it runs, when, and
-what it catches (8½ minutes).
+what it catches (9 minutes).
 
 https://github.com/user-attachments/assets/bf36471a-ebdd-41f3-b95b-c5ecf7cae81b
 
@@ -412,7 +413,9 @@ pnpm video      # docs/videos/dist/*.mp4; --frames or --script to check scenes o
 - ✅ **v0.3** — Web UI + E2E + accessibility + visual
 - ✅ **v0.4** — k6 + security pipeline + mutation testing
 - ✅ **v1.0** — CLI on npm + remote MCP server (OAuth) + contract tests (Pact) + AI evals (promptfoo)
-- **v1.1** (optional) — hosted instance, so ChatGPT can connect
+- ✅ **v1.1** — the last cases automated: E2E in Firefox and WebKit, reflow at 320 px, the MCP
+  index under load, and the lighter index it called for (4x faster); explainer videos
+- Not planned: a hosted instance for ChatGPT, which needs paid hosting (a study project)
 
 ## License
 

@@ -245,14 +245,14 @@ Global (2)
       html: `
 <div class="row">
   <div class="card blue" data-step="1"><span class="icon">🔑</span><h3>One key per assistant</h3><p>Turn one off, and the others keep working.</p></div>
-  <div class="card red" data-step="2"><span class="icon">🚫</span><h3>No secrets</h3><p>Passwords and API keys are refused: every assistant would read them.</p></div>
+  <div class="card red" data-step="2"><span class="icon">🚫</span><h3>No secrets</h3><p>An assistant can't save a password or an API key: every assistant would read it.</p></div>
   <div class="card green" data-step="3"><span class="icon">🏠</span><h3>Yours</h3><p>It runs on your own computer or server. Open source, MIT license.</p></div>
 </div>`,
       beats: [
         ['A few things keep it safe.'],
         ['Each assistant gets its own key, so you can turn one off without touching the others.'],
         [
-          'Mindbridge refuses to store passwords and keys, because every assistant would be able to read them.',
+          'When an assistant tries to save a password or a key, Mindbridge refuses, because every assistant would be able to read it.',
         ],
         ['And it runs on your own computer, or your own server. The code is open source.'],
       ],
