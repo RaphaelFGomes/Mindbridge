@@ -64,7 +64,7 @@ jobs:
           --sarif-output semgrep.sarif
       - name: Upload findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('semgrep.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: semgrep.sarif
           category: semgrep
@@ -88,7 +88,7 @@ jobs:
           --report-format sarif --report-path /repo/gitleaks.sarif
       - name: Upload findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('gitleaks.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: gitleaks.sarif
           category: gitleaks
@@ -137,7 +137,7 @@ jobs:
           jq -r '.runs[].results[] | .message.text | gsub("\n"; " · ")' trivy.sarif
       - name: Upload findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy.sarif
           category: trivy
