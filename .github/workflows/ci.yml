@@ -296,19 +296,19 @@ jobs:
           done
       - name: Upload API image findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-api-image.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-api-image.sarif
           category: trivy-api-image
       - name: Upload web image findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-web-image.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-web-image.sarif
           category: trivy-web-image
       - name: Upload MCP image findings
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && hashFiles('trivy-mcp-image.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-mcp-image.sarif
           category: trivy-mcp-image
