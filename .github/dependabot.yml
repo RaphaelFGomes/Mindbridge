@@ -7,6 +7,12 @@ updates:
     # Only propose versions published at least a week ago (time for compromises to surface).
     cooldown:
       default-days: 7
+    groups:
+      # init, analyze and upload-sarif must run the same version, or CodeQL fails:
+      # bump them in one pull request.
+      codeql-action:
+        patterns:
+          - github/codeql-action*
   - package-ecosystem: npm
     directory: /
     schedule:
