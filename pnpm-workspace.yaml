@@ -15,6 +15,25 @@ peerDependencyRules:
   allowedVersions:
     # Only uses the stable TypeScript factory API to emit types; verified with TS 6.
     openapi-typescript>typescript: '6'
+# Advisories in transitive dependencies whose parents are already at their latest
+# version (`pnpm audit`). Remove an entry once its parent ships the fix.
+overrides:
+  # Same major, patched version:
+  # MCP SDK: the Lambda adapter puts the Host header into the URL unchecked.
+  'hono@<4.13.26': ^4.13.26
+  # Stryker > typed-rest-client: four denial-of-service advisories.
+  'qs@<6.16.1': ^6.16.1
+  # ESLint, @fastify/static > glob: shared matcher cache-key bypass.
+  'minimatch@>=11 <11.0.10': ^11.0.10
+  # New major, where the parent pins the old line (dev tools only). Each consumer's
+  # calls were checked against the new API:
+  # pins ~10.2.4 (globparts DoS, escape() mismatch); uses minimatch() and Minimatch.
+  '@stryker-mutator/core>minimatch': ^11.0.10
+  # testcontainers > archiver: glob ^10 (AbortSignal bypass); uses glob.sync().
+  'archiver-utils>glob': ^14.0.6
+  # drizzle-kit > deprecated @esbuild-kit: esbuild ~0.18 (dev server CORS); uses
+  # transform(); the same esbuild drizzle-kit itself depends on.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
 # Supply-chain hardening (flagged by Semgrep):
 # wait a week before installing newly published versions (minutes),
 minimumReleaseAge: 10080

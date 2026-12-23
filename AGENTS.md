@@ -199,6 +199,11 @@ scripts/video/            their renderer (macOS only): Playwright frames, `say` 
   `trustPolicy: no-downgrade`; Dependabot has a matching 7-day cooldown.
   Every GitHub Action is pinned to a
   full commit SHA with the version in a comment (Dependabot bumps both).
+  An advisory in a transitive dependency whose parent is already at its latest
+  version gets an `overrides` entry in that root's `pnpm-workspace.yaml`
+  (the main one or `tests/evals`): same major when possible, a scoped
+  `parent>child` entry when it takes a new major, each with its reason. Remove
+  the entry once the parent ships the fix; `pnpm audit` should stay clean.
 - **Auth:** `/v1/*` requires `Authorization: Bearer mb_…`, checked in an
   `onRequest` hook of the `/v1` scope (before validation). Keys live in
   `api_keys` as SHA-256 hashes, one per assistant, revocable; `/health`,

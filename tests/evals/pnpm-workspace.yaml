@@ -7,6 +7,16 @@ trustPolicy: no-downgrade
 allowBuilds:
   esbuild: false
   protobufjs: false
+# Advisories in transitive dependencies (`pnpm audit`), patched in the same major.
+# Remove an entry once promptfoo or the MCP SDK ships the fix.
+overrides:
+  # promptfoo > socket.io-client > engine.io-client pins ws 8.21.3: unbounded
+  # automatic pong responses exhaust memory.
+  'ws@>=8 <8.23.0': ^8.23.0
+  # promptfoo, glob: shared matcher cache-key bypass.
+  'minimatch@>=11 <11.0.10': ^11.0.10
+  # MCP SDK, promptfoo: the Lambda adapter puts the Host header into the URL unchecked.
+  'hono@<4.13.26': ^4.13.26
 # promptfoo's optional dependencies serve other providers and file formats
 # (AWS, Azure, Google, images, PDFs, spreadsheets). Only the MCP SDK is needed,
 # and it is a direct dependency here.
