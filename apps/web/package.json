@@ -32,10 +32,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@pact-foundation/pact": "^17.1.4",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/typescript-checker": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@pact-foundation/pact": "^17.1.5",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "5.1.2",
