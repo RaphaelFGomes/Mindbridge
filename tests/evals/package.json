@@ -16,7 +16,7 @@
     "summary": "node summary.mjs reports/results.json"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "promptfoo": "0.128.0"
   }
 }
